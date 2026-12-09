@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Биткоин-ферма</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: stats panel on top, location tabs + rig grid, hardware shop, achievements, statistics */
+:root{
+  --bg:#e8ebef; --surface:#f6f7f9; --surface2:#dde1e7; --fg:#171b22; --muted:#566070; --line:#c3c9d3;
+  --accent:#b45f00; --accent-ink:#ffffff; --good:#1a7f45; --bad:#b3261e;
+  --font-head:"Space Grotesk",system-ui,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151a; --surface:#1b1f26; --surface2:#242a33; --fg:#e8ebf0; --muted:#9aa4b2; --line:#2f3641;
+    --accent:#f7931a; --accent-ink:#1a1100; --good:#4cc38a; --bad:#ff7b72; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151a; --surface:#1b1f26; --surface2:#242a33; --fg:#e8ebf0; --muted:#9aa4b2; --line:#2f3641;
+  --accent:#f7931a; --accent-ink:#1a1100; --good:#4cc38a; --bad:#ff7b72; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font:15px/1.45 "Space Grotesk",system-ui,sans-serif;
+  padding-block:72px 90px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1{font:700 26px/1.1 var(--font-head);margin:0;letter-spacing:-.01em}
+h2{font:700 17px/1.2 var(--font-head);margin:0;letter-spacing:.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{min-width:0}
+.stat .l{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.stat .v{font:600 20px/1.3 var(--font-num);overflow-wrap:anywhere}
+.stat .s{font:400 12px/1.4 var(--font-num);color:var(--muted)}
+.price{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:520px){.price{grid-template-columns:1fr}}
+.up{color:var(--good)} .down{color:var(--bad)}
+svg.spark{width:100%;height:56px;display:block}
+.spark polyline{fill:none;stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.spark ellipse{fill:var(--accent)}
+.spark line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:600 14px/1 var(--font-head);border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);padding:11px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{background:transparent}
+label.chk{display:inline-flex;gap:8px;align-items:center;cursor:pointer;color:var(--muted)}
+label.chk input{width:18px;height:18px;accent-color:var(--accent)}
+
+.status{min-height:22px;color:var(--muted);font-size:14px}
+.status.err{color:var(--bad)}
+
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:10px 12px}
+.tab small{font:400 12px/1.2 var(--font-num);color:var(--muted)}
+.tab[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tab.locked{opacity:.5;cursor:default}
+.tab.primary small{color:var(--accent-ink);opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.slot{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--tc,var(--line));border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.slot.empty{border-style:dashed;border-top-style:dashed;border-top-width:1px;align-items:center;justify-content:center;text-align:center;color:var(--muted);min-height:190px}
+.slot.buy{border-style:dashed;border-top-width:1px;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:190px}
+.slot .name{font:700 16px/1.2 var(--font-head)}
+.slot .grade{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.slot .hash{font:600 15px/1.2 var(--font-num)}
+.slot .btns{display:grid;grid-template-columns:1fr;gap:6px;margin-top:auto}
+.slot .btns button{padding:9px 10px;font-size:13px;text-align:left;display:flex;justify-content:space-between;gap:8px}
+.pips{display:flex;gap:3px}
+.pips i{flex:1;height:5px;border-radius:2px;background:var(--surface2)}
+.pips i.on{background:var(--tc,var(--accent))}
+.lvl{font:400 12px/1 var(--font-num);color:var(--muted);display:flex;justify-content:space-between}
+svg.gpu{width:100%;height:auto;display:block}
+.gpu .pcb{fill:var(--surface2);stroke:var(--line);stroke-width:1}
+.gpu .ring{fill:none;stroke:var(--muted);stroke-width:1.2}
+.gpu .blade{fill:var(--muted)}
+.gpu .hub{fill:var(--tc,var(--accent))}
+.gpu .strip{fill:var(--tc,var(--accent))}
+.gpu .port{fill:var(--line)}
+.fan{transform-box:fill-box;transform-origin:center;animation:spin linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fan{animation:none}}
+
+.slot.repl{outline:2px solid var(--accent);outline-offset:-1px}
+.subhead{color:var(--muted);font:600 12px/1 var(--font-head);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 0}
+.shop{display:flex;flex-direction:column;gap:8px}
+.replbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px 14px}
+.replbar span{min-width:0;flex:1 1 220px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--tc,var(--line));border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.row .info{min-width:0}
+.row .n{font:700 16px/1.2 var(--font-head)}
+.row .d{color:var(--muted);font:400 13px/1.5 var(--font-num)}
+
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ach{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ach .an{font:700 15px/1.2 var(--font-head)}
+.ach .ad{color:var(--muted);font-size:13px}
+.ach.done{border-color:var(--accent)}
+.ach.done .an::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:8px}
+.ach:not(.done) .an{color:var(--muted)}
+.bar{height:5px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.ach .pv{font:400 12px/1 var(--font-num);color:var(--muted)}
+.stats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.chart{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+.chart .cap{color:var(--muted);font-size:13px;margin-bottom:6px}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+
+.toasts{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;
+  padding:0 max(16px,env(safe-area-inset-left,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));z-index:20}
+.toast{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;max-width:420px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}
+.toast b{font-family:var(--font-head);color:var(--accent)}
+.hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:15;pointer-events:none;
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px;text-align:right;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.hud .hv{font:600 18px/1.2 var(--font-num)}
+.hud .hi{font:400 13px/1.3 var(--font-num);color:var(--good)}
+
+.rebcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.rebpips{display:flex;gap:3px}
+.rebpips i{flex:1;height:6px;border-radius:2px;background:var(--surface2)}
+.rebpips i.on{background:var(--accent)}
+.rebrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rebinfo{flex:1 1 220px;min-width:0}
+.rebinfo .n{font:700 14px/1.2 var(--font-head)}
+.rebinfo .d{color:var(--muted);font-size:12px;line-height:1.35}
+
+/* compact layout */
+body{font-size:14px;line-height:1.4;padding-block:60px 60px}
+.wrap{gap:14px}
+h1{font-size:21px}
+h2{font-size:15px}
+.sub{margin:2px 0 0;font-size:13px}
+.top{gap:8px}
+.panel{padding:10px 12px;gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.stat .l{font-size:11px}
+.stat .v{font-size:16px;line-height:1.25}
+.stat .s{font-size:11px}
+.price{gap:10px;padding-top:8px}
+svg.spark{height:40px}
+button{padding:8px 11px;min-height:34px;font-size:13px}
+.sec-head{margin-bottom:7px}
+.tabs{gap:6px;margin-bottom:8px}
+.tab{padding:6px 9px;gap:2px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.slot{padding:8px;gap:5px}
+.slot.empty,.slot.buy{min-height:110px}
+.slot .name{font-size:14px}
+.slot .grade{font-size:11px}
+.slot .hash{font-size:13px}
+svg.gpu{width:68%;margin:0 auto}
+.slot .btns{gap:4px}
+.slot .btns button{padding:6px 8px;font-size:12px;min-height:30px}
+.shop{gap:6px}
+.row{padding:8px 11px;gap:8px}
+.row .n{font-size:14px}
+.row .d{font-size:12px;line-height:1.35}
+.subhead{margin:6px 0 0}
+.ach-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.ach{padding:8px 10px;gap:4px}
+.ach .an{font-size:13px}
+.ach .ad{font-size:12px}
+.stats{padding:10px 12px;gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.chart{padding-top:8px}
+.foot{padding-top:10px;font-size:12px}
+.svbox{display:flex;flex-direction:column;gap:8px}
+.svbox textarea{width:100%;background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:11px/1.4 var(--font-num);word-break:break-all;resize:vertical}
+.svmsg{color:var(--muted);font-size:13px}
+.svmsg:empty{display:none}
+.evbar{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:13px}
+.cloudbar{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.heat{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.heatrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.heatrow span{min-width:0;flex:1 1 180px}
+.heatbar{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.heatbar i{display:block;height:100%;width:0;background:var(--good)}
+.heatbar i.hot{background:var(--accent)}
+.heatbar i.hot2{background:var(--bad)}
+.heatwarn{color:var(--bad);font-size:12px}
+.heatwarn:empty{display:none}
+.smart{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.slot.off{opacity:.55}
+.dpips{display:flex;gap:6px}
+.dpips i{flex:1;height:34px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font:600 12px var(--font-num);color:var(--muted);font-style:normal}
+.dpips i.on{background:var(--accent);color:var(--accent-ink)}
+.dpips i.next{outline:2px solid var(--accent);outline-offset:-2px;color:var(--fg)}
+.clanrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.clanrow input{flex:1;min-width:0;background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+.slot .pw{font:400 11px/1.3 var(--font-num);color:var(--muted)}
+.slot .pw.bad{color:var(--bad)}
+.slot.broken{border-top-color:var(--bad)}
+.qrow .info{display:flex;flex-direction:column;gap:4px}
+button{touch-action:manipulation}
+button small{font:400 11px/1 var(--font-num);opacity:.85;margin-left:4px}
+.lbbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#lbctl{display:flex;flex-direction:column;gap:8px}
+#lbctl .tabs{margin-bottom:0}
+.lbname{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.lbname input{flex:1 1 140px;min-width:0;background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-height:34px}
+.lbtable{display:flex;flex-direction:column;gap:2px;max-height:360px;overflow-y:auto}
+.lbrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border-radius:6px}
+.lbrow.me{background:var(--surface2);outline:1px solid var(--accent);outline-offset:-1px}
+.lbpos{color:var(--muted);font-size:12px;text-align:right}
+.lbnick{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbval{text-align:right;font-size:13px;display:flex;flex-direction:column}
+.lbval small{color:var(--muted);font-size:11px}
+.lbgap{color:var(--muted);text-align:center;font-size:12px}
+.lbmsg{color:var(--bad);font-size:13px}
+.lbmsg:empty{display:none}
+
+/* ---- вкладки и компактный вид ---- */
+body{padding-block:56px calc(78px + env(safe-area-inset-bottom,0px))}
+.wrap{gap:14px}
+.top .sub{display:none}
+h1{font-size:20px}
+.panel{padding:12px;gap:10px}
+.tabhide{display:none!important}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:2px;background:var(--surface);border-top:1px solid var(--line);
+  padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+.tabbar button{flex:1;min-width:0;min-height:50px;padding:5px 2px;border:0;border-radius:8px;background:transparent;color:var(--muted);
+  font:600 11px/1.2 var(--font-head);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.tabbar button .ic{font-size:20px;line-height:1}
+.tabbar button[aria-selected="true"]{color:var(--accent);background:var(--surface2)}
+.tabbar .dot{position:absolute;top:3px;left:calc(50% + 6px);width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+.toasts{bottom:calc(62px + env(safe-area-inset-bottom,0px));padding-bottom:6px}
+
+body.gold{--accent:#d9a400;--accent-ink:#1a1200}
+body.gold .hud .hv{color:#e8b400;text-shadow:0 0 8px rgba(232,180,0,.35)}
+body.gold .panel{border-color:#d9a400}
+.lbnick.gold{color:#d9a400;font-weight:700}
+.hud .ho{font:400 11px/1.3 var(--font-num);color:var(--muted)}
+.fxp{position:fixed;z-index:60;pointer-events:none;font-size:18px;animation:fxp 1s ease-out forwards}
+@keyframes fxp{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+.donsum{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:grid;gap:3px}
+.donsum b{font-family:var(--font-num)}
+.price{font-family:var(--font-num)}
+.evb{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px}
+.bulkbar{margin:8px 0}.bulkbar button{width:100%;display:flex;justify-content:space-between;gap:10px}
+.btns2{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.btns2 button{white-space:nowrap}
+
+.setrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.setrow button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.wheelwrap{position:relative;width:240px;height:250px;margin:6px auto}
+.wptr{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-size:26px;color:var(--accent);z-index:2;line-height:1}
+.wheel{position:absolute;left:10px;top:22px;width:220px;height:220px;border-radius:50%;border:4px solid var(--accent);
+  background:conic-gradient(#e8a33d 0 45deg,#2a9d8f 45deg 90deg,#7b5ea7 90deg 135deg,#d1495b 135deg 180deg,#e8a33d 180deg 225deg,#2a9d8f 225deg 270deg,#7b5ea7 270deg 315deg,#d1495b 315deg 360deg);
+  transition:transform 4s cubic-bezier(.12,.7,.1,1)}
+.wheel i{position:absolute;left:50%;top:50%;width:0;height:0;font-style:normal;font-size:24px}
+.wheel i b{position:absolute;left:-14px;top:-96px;width:28px;text-align:center;font-weight:400}
+.chrow .rw{color:var(--accent);font-weight:600}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Биткоин-ферма</h1>
+      <p class="sub">Покупай места, ставь видеокарты, прокачивай их и переезжай в помещения побольше.</p>
+    </div>
+    <div class="actions">
+      <label class="chk" for="auto"><input type="checkbox" id="auto"> Автопродажа, когда курс в плюсе</label>
+    </div>
+  </div>
+
+  <div class="evbar" id="evbar" hidden role="status"></div>
+  <div class="cloudbar" id="cloudbar" hidden>
+    <span id="cloudtext"></span>
+    <div class="actions"><button class="primary" data-act="cloudload">Загрузить</button><button data-act="cloudkeep">Оставить текущее</button></div>
+  </div>
+  <div class="evb" id="evb"></div>
+  <section class="panel" aria-label="Состояние фермы">
+    <div class="stat"><div class="l">Деньги</div><div class="v" id="usd">$0</div></div>
+    <div class="stat"><div class="l">Биткоины</div><div class="v" id="btc">0.00000000</div><div class="s" id="btcval">≈ $0</div></div>
+    <div class="stat"><div class="l">Хешрейт</div><div class="v" id="hash">0 MH/s</div><div class="s" id="hashsub">&nbsp;</div></div>
+    <div class="stat"><div class="l">Доход</div><div class="v" id="inc">$0.00/с</div><div class="s" id="incbtc">0 BTC/с</div></div>
+    <div class="stat"><div class="l">Бизнес</div><div class="v" id="bizv">$0/с</div><div class="s" id="bizsub">бизнесов: 0</div></div>
+    <div class="stat"><div class="l">Электричество</div><div class="v" id="elecv">−$0/с</div><div class="s" id="elecsub">0 кВт</div></div>
+    <div class="price">
+      <div class="stat"><div class="l">Курс BTC</div><div class="v" id="price">$50 000</div><div class="s" id="pchg">&nbsp;</div></div>
+      <svg class="spark" id="spark" viewBox="0 0 200 56" preserveAspectRatio="none" aria-label="График курса"></svg>
+    </div>
+    <div class="actions" style="grid-column:1/-1">
+      <button class="primary" data-act="sellbtc" id="sellbtc">Продать все BTC</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section id="dailysec">
+    <div class="sec-head">
+      <h2>Ежедневный бонус</h2>
+      <span class="sub num" id="dailyinfo"></span>
+    </div>
+    <div class="rebcard" id="daily"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Ферма</h2>
+      <span class="sub num" id="slotinfo"></span>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="bulkbar" id="bulkbar"></div>
+    <div class="heat" id="elec"></div>
+    <div class="heat" id="heat"></div>
+    <div class="grid" id="farm"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Магазин видеокарт</h2>
+      <span class="sub">Карта встаёт в первое свободное место выбранной локации</span>
+    </div>
+    <div class="shop" id="shop"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Бизнес</h2>
+      <span class="sub">Покупай магазины и компании за деньги</span>
+    </div>
+    <div class="shop" id="bizlist"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Энергия и защита</h2>
+      <span class="sub num" id="eninfo"></span>
+    </div>
+    <div class="shop" id="enlist"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Перерождения</h2>
+      <span class="sub num" id="rebinfo"></span>
+    </div>
+    <div class="shop" id="reblist"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Задания</h2>
+      <span class="sub">каждый час, каждый день и каждую неделю</span>
+    </div>
+    <div class="shop" id="qlist"></div>
+  </section>
+
+  <section id="clansec">
+    <div class="sec-head">
+      <h2>Кланы</h2>
+      <span class="sub num" id="claninfo"></span>
+    </div>
+    <div class="lbbox svbox" id="clanbody"></div>
+  </section>
+
+  <section id="refsec">
+    <div class="sec-head">
+      <h2>Друзья</h2>
+      <span class="sub num" id="refinfo"></span>
+    </div>
+    <div class="lbbox svbox">
+      <div class="sub">За каждого друга, который откроет игру по твоей ссылке и заработает $1 000, ты получаешь +5% к хешрейту и доходу бизнеса (до 10 друзей). Другу дарим $1 000 на старт.</div>
+      <div class="actions">
+        <button class="primary" data-act="refshare">Позвать друга</button>
+        <button class="ghost" data-act="refcopy">Скопировать ссылку</button>
+      </div>
+      <div class="svmsg" id="refmsg" role="status"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Таблица лидеров</h2>
+      <span class="sub num" id="lbinfo"></span>
+    </div>
+    <div class="lbbox">
+      <div id="lboff" hidden class="sub">Таблица лидеров ещё не подключена к общей базе.</div>
+      <div id="lbctl">
+        <div class="tabs" id="lbtabs">
+          <button class="tab" data-act="lbsort" data-s="earned" aria-pressed="true">Заработано</button>
+          <button class="tab" data-act="lbsort" data-s="reb" aria-pressed="false">Перерождения</button>
+          <button class="tab" data-act="lbsort" data-s="mined" aria-pressed="false">Намайнено BTC</button>
+          <button class="tab" data-act="lbsort" data-s="play" aria-pressed="false">Время в игре</button>
+        </div>
+        <div class="lbname">
+          <span class="sub" id="lbwho"></span>
+          <button class="ghost" data-act="lbrefresh">Обновить</button>
+        </div>
+        <div class="lbmsg" id="lbmsg" role="status"></div>
+        <div class="lbtable" id="lbtable"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Достижения</h2>
+      <span class="sub num" id="achinfo"></span>
+    </div>
+    <div class="ach-grid" id="ach"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Статистика</h2></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Перенос сохранения</h2></div>
+    <div class="lbbox svbox">
+      <div class="sub">Чтобы перенести прогресс в другую версию игры (например, из claude.ai в Telegram): здесь нажми «Получить код», там вставь код в это же поле и нажми «Загрузить из поля».</div>
+      <textarea id="svcode" rows="3" spellcheck="false" autocomplete="off" aria-label="Код сохранения" placeholder="Код сохранения вида BF3:..."></textarea>
+      <div class="actions">
+        <button data-act="svexport">Получить код</button>
+        <button class="ghost" data-act="svimport" id="svimport">Загрузить из поля</button>
+      </div>
+      <div class="svmsg" id="svmsg" role="status"></div>
+      <div class="svmsg" id="cloudinfo"></div>
+    </div>
+  </section>
+
+  <section id="donsec">
+    <div class="sec-head"><h2>Магазин ⭐</h2><span class="sub" id="doninfo"></span></div>
+    <div id="donbody"></div>
+    <div class="svmsg" id="donmsg" role="status"></div>
+  </section>
+
+  <section id="resec">
+    <div class="sec-head"><h2>Недвижимость</h2><span class="sub num" id="reinfo"></span></div>
+    <div class="shop" id="relist"></div>
+  </section>
+
+  <section id="wheelsec">
+    <div class="sec-head"><h2>Колесо удачи</h2><span class="sub" id="wheelinfo"></span></div>
+    <div class="rebcard">
+      <div class="wheelwrap"><div class="wptr">▼</div><div class="wheel" id="wheel"></div></div>
+      <div class="actions"><button class="primary" data-act="spin" id="spinbtn">Крутить</button></div>
+      <div class="sub" id="wheelmsg"></div>
+    </div>
+    <div class="sec-head" style="margin-top:14px"><h2>Челленджи дня</h2><span class="sub" id="chinfo"></span></div>
+    <div class="shop" id="chlist"></div>
+  </section>
+
+  <section id="bosssec">
+    <div class="sec-head"><h2>Босс недели</h2><span class="sub" id="bossinfo"></span></div>
+    <div class="rebcard" id="bossbox"><div class="sub">Загрузка…</div></div>
+  </section>
+
+  <div class="foot">
+    <div class="setrow">
+      <span>Тема:</span>
+      <button class="ghost" data-act="theme" data-v="auto">Авто</button>
+      <button class="ghost" data-act="theme" data-v="light">Светлая</button>
+      <button class="ghost" data-act="theme" data-v="dark">Тёмная</button>
+    </div>
+    <div class="setrow">
+      <span>Язык:</span>
+      <button class="ghost" data-act="lang" data-v="ru">Русский</button>
+      <button class="ghost" data-act="lang" data-v="en">English</button>
+    </div>
+    <span>Прокачка до 10 уровня: каждый уровень даёт +35% к хешрейту. Каждое достижение добавляет +2% ко всему хешрейту. Более дорогие локации усиливают карты внутри них.</span>
+    <button class="ghost" data-act="reset" id="reset">Начать заново</button>
+  </div>
+</div>
+<div class="hud" id="hud" aria-label="Деньги и доход в секунду">
+  <div class="hv" id="hudusd">$0</div>
+  <div class="hi" id="hudinc">+$0/с</div>
+  <div class="ho" id="hudon"></div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Разделы">
+  <button data-tab="0" aria-selected="true"><span class="ic">⛏️</span>Ферма</button>
+  <button data-tab="1" aria-selected="false"><span class="ic">🏢</span>Бизнес</button>
+  <button data-tab="2" aria-selected="false"><span class="ic">⚡</span>Энергия</button>
+  <button data-tab="3" aria-selected="false"><span class="ic">🎯</span>Задания</button>
+  <button data-tab="4" aria-selected="false"><span class="ic">🏆</span>Рейтинг</button>
+  <button data-tab="5" aria-selected="false"><span class="ic">⚙️</span>Ещё</button>
+  <button data-tab="6" aria-selected="false"><span class="ic">⭐</span>Донат</button>
+</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+  var K = 1e-6, MAXL = 10, SAVE_KEY = 'btc-farm-v1', BASE_PRICE = 50000;
+  var LB_URL = 'https://onttoydvwvqpgynerfuf.supabase.co', LB_KEY = 'sb_publishable_0XIVEAaxFB1-vwffhiWpNQ_g51WbZi2', LB_ID_STORE = 'btc-farm-lb-id';
+  var TIERS = [
+    {name:'GTX 750 Ti', grade:'Ржавая',       hash:10,   cost:50,     hue:25},
+    {name:'GTX 1060',   grade:'Базовая',      hash:40,   cost:250,    hue:95},
+    {name:'RTX 2070',   grade:'Хорошая',      hash:120,  cost:1000,   hue:160},
+    {name:'RTX 3080',   grade:'Редкая',       hash:350,  cost:4000,   hue:205},
+    {name:'RTX 4090',   grade:'Эпическая',    hash:900,  cost:15000,  hue:265},
+    {name:'RTX 5090',   grade:'Легендарная',  hash:2500, cost:60000,  hue:320},
+    {name:'ASIC S-Ферма', grade:'Мифическая', hash:7000, cost:250000, hue:45},
+    {name:'Квантовый чип',       grade:'Космическая',  hash:20000,  cost:700000,  hue:185},
+    {name:'Нейро-ASIC',          grade:'Божественная', hash:60000,  cost:2200000, hue:345},
+    {name:'Термоядерный майнер', grade:'Абсолютная',   hash:200000, cost:8000000, hue:100},
+    {name:'Фотонный процессор',  grade:'Звёздная',      hash:700000,  cost:30000000,  hue:15},
+    {name:'Чип тёмной материи',  grade:'Галактическая', hash:2400000, cost:110000000, hue:285},
+    {name:'Сингулярность',       grade:'Вселенская',    hash:8000000, cost:400000000, hue:55}
+  ];
+  var LOCS = [
+    {name:'Гараж',               mult:1,    max:8,  unlock:0,        base:75,      g:1.5},
+    {name:'Склад',               mult:1.25, max:12, unlock:150000,   base:3000,    g:1.4},
+    {name:'Дата-центр',          mult:1.6,  max:16, unlock:2500000,  base:60000,   g:1.35},
+    {name:'Орбитальная станция', mult:2.2,  max:24, unlock:40000000, base:1000000, g:1.3},
+    {name:'Лунная база',         mult:3,    max:32, unlock:600000000, base:20000000, g:1.28},
+    {name:'Подводная ферма',     mult:4,    max:36, unlock:6000000000, base:300000000, g:1.26},
+    {name:'Заброшенный завод',   mult:5.2,  max:40, unlock:40000000000, base:2000000000, g:1.25},
+    {name:'Секретный подвал',    mult:6.8,  max:44, unlock:300000000000, base:15000000000, g:1.24},
+    {name:'Марс',                mult:9,    max:48, unlock:2500000000000, base:120000000000, g:1.23},
+    {name:'Пояс астероидов',     mult:12,   max:56, unlock:20000000000000, base:900000000000, g:1.22}
+  ];
+  function tc(t){ return 'hsl(' + TIERS[t].hue + ' 72% 52%)'; }
+  var BIZ = [
+    {name:'Киоск «Всё для ПК»',     base:500,       inc:1.5,    d:'Кабели, термопаста и вентиляторы'},
+    {name:'Магазин электроники',    base:5000,      inc:12,     d:'Комплектующие для соседних ферм'},
+    {name:'Интернет-кафе',          base:40000,     inc:80,     d:'Игровые часы и дешёвый чай'},
+    {name:'Сервисный центр',        base:300000,    inc:500,    d:'Ремонт и чистка видеокарт'},
+    {name:'IT-компания',            base:2500000,   inc:3500,   d:'Серверы и поддержка клиентов'},
+    {name:'Криптобиржа',            base:30000000,  inc:40000,  d:'Комиссия с каждой сделки'},
+    {name:'Корпорация «Хешкорп»',   base:500000000, inc:600000, d:'Вертикально интегрированный холдинг'},
+    {name:'Мойка видеокарт',        base:150,       inc:0.4,    d:'Чистим карты от пыли'},
+    {name:'Мастерская пайки',       base:1500,      inc:4,      d:'Чиним платы и меняем конденсаторы'},
+    {name:'Облачный хостинг',       base:2000000000, inc:2400000, d:'Сдаём мощности в аренду'},
+    {name:'Фабрика ASIC',           base:12000000000, inc:16000000, d:'Свои чипы на продажу'},
+    {name:'Криптобанк',             base:80000000000, inc:110000000, d:'Кредиты и вклады в биткоинах'},
+    {name:'Ломбард видеокарт',      base:25000,     inc:55,       d:'Берём старое железо, продаём дороже'},
+    {name:'Курсы по майнингу',      base:800000,    inc:1300,     d:'Учим новичков собирать фермы'},
+    {name:'Спутниковая связь',      base:400000000000, inc:700000000, d:'Интернет для ферм по всей планете'},
+    {name:'ИИ-лаборатория',         base:2500000000000, inc:4500000000, d:'Нейросети оптимизируют каждую карту'},
+    {name:'Космопорт',              base:15000000000000, inc:28000000000, d:'Грузим ASIC-фермы на орбиту'},
+    {name:'Фонд «Сатоши»',          base:100000000000000, inc:200000000000, d:'Управляем состоянием всей индустрии'}
+  ];
+  [20, 15, 12, 10, 8, 5, 3, 25, 18, 3, 3, 2, 15, 10, 2, 2, 2, 1].forEach(function(m, i){ BIZ[i].max = m; });
+  var REB = [1e6, 3e6, 1e7, 3e7, 1e8, 3e8, 1e9, 1.3e9, 1.6e9, 2e9, 2.6e9, 3.4e9, 4.5e9, 6e9, 8e9, 1.1e10, 1.6e10, 2.3e10, 3.4e10, 5e10,
+    5.5e10, 6.1e10, 6.7e10, 7.5e10, 8.2e10, 9.1e10, 1e11, 1.1e11, 1.2e11, 1.4e11, 1.5e11, 1.7e11, 1.8e11, 2e11, 2.2e11, 2.5e11, 2.7e11, 3e11, 3.3e11, 3.7e11, 4.1e11, 4.5e11, 5e11, 5.5e11, 6.1e11, 6.7e11, 7.4e11, 8.2e11, 9e11, 1e12];
+  var REB_BONUS = 0.25;
+  var PERKS = [
+    {name:'Энергокомпания',         cost:200000,   bonus:0.10, d:'Дешёвое электричество'},
+    {name:'Завод охлаждения',       cost:1500000,  bonus:0.15, d:'Карты работают холоднее и быстрее'},
+    {name:'Собственный чип-завод',  cost:50000000, bonus:0.25, d:'Свои чипы под твою ферму'},
+    {name:'Выделенный канал',       cost:50000,    bonus:0.05, d:'Стабильный интернет без обрывов'},
+    {name:'Майнинг-пул',            cost:300000000, bonus:0.30, d:'Общий пул делится наградой'},
+    {name:'Собственная АЭС',        cost:2500000000, bonus:0.40, d:'Электричество дешевле ещё на 20%'},
+    {name:'Квантовая лаборатория',  cost:20000000000, bonus:0.50, d:'Алгоритмы из будущего'},
+    {name:'Лунный филиал',          cost:150000000000, bonus:0.60, d:'Своя площадка на Луне'},
+    {name:'Орбитальный пул',        cost:800000000000, bonus:0.75, d:'Пул майнеров на нескольких станциях'},
+    {name:'ИИ-оптимизатор',         cost:5000000000000, bonus:1.00, d:'Подбирает режимы под каждую карту'},
+    {name:'Корпорация «Сатоши»',    cost:30000000000000, bonus:1.50, d:'Вся индустрия работает на тебя'}
+  ];
+
+  var EP_BASE = 10.5, EP_MIN = 5.25, EP_MAX = 24, PW = [0.04, 0.08, 0.15, 0.25, 0.35, 0.5, 1.0, 1.8, 3.0, 5.0, 8.0, 13.0, 22.0];
+  var PLANTS = [
+    {name:'Солнечные панели',       cost:20000,      kw:1,   max:20, g:1.12, d:'Тихо вырабатывают бесплатную энергию'},
+    {name:'Ветрогенератор',         cost:150000,     kw:4,   max:15, g:1.12, d:'Ветер дует, счёт не растёт'},
+    {name:'Газовая электростанция', cost:2500000,    kw:20,  max:10, g:1.13, d:'Своя станция для большой фермы'},
+    {name:'Мини-АЭС',               cost:60000000,   kw:120, max:8,  g:1.15, d:'Мощно и дёшево, если не думать о последствиях'},
+    {name:'Термоядерный реактор',   cost:1500000000, kw:800, max:5,  g:1.2,  d:'Энергия звёзд для твоих майнеров'}
+  ];
+  var SEC = [
+    {name:'Антивирус',                    cost:15000},
+    {name:'Файрвол',                      cost:150000},
+    {name:'Охрана серверной',             cost:2000000},
+    {name:'Шифрование кошелька',          cost:40000000},
+    {name:'Собственный отдел безопасности', cost:800000000}
+  ];
+  var CLAN_BONUS = 0.02, CLAN_MAX = 10, CLAN_CAP = 30;
+  var COOL_MAX = 30, COOL_BASE = [1500, 20000, 300000, 5000000, 80000000, 1200000000, 18000000000, 270000000000, 4000000000000, 60000000000000];
+  var REF_BONUS = 0.05, REF_MAX = 10, BOT_NAME = 'Bitc0in_Farm_bot';
+  var EVENTS = [
+    {id:'up',       w:2, k:'e', t:'Хорошие новости', d:'Курс BTC вырос на 25%.'},
+    {id:'crash',    w:2, k:'e', t:'Обвал рынка',     d:'Курс BTC упал на 30%.'},
+    {id:'boom',     w:2, k:'e', t:'Майнинг-бум',     d:'Хешрейт ×1,5.', dur:60},
+    {id:'blackout', w:1, k:'e', t:'Блэкаут',         d:'Ферма обесточена.', dur:30},
+    {id:'tax',      w:1, k:'e', t:'Налоговая проверка', d:'Списано 3% денег.'},
+    {id:'find',     w:2, k:'e', t:'Находка',         d:'Нашёл забытый кошелёк.'},
+    {id:'hack',     w:2, k:'e', t:'Хакерская атака', d:'Хакеры ломятся на ферму.'},
+    {id:'etup',     w:2, k:'p', t:'Налог на электричество', d:'Государство повысило налог на энергию: тариф +30% насовсем.'},
+    {id:'etdown',   w:2, k:'p', t:'Налог снижен',    d:'Налог на электричество снизили: тариф −25% насовсем.'},
+    {id:'cheap',    w:2, k:'p', t:'Дешёвая энергия', d:'Переход на более дешёвый способ выработки: тариф −45%.', dur:300, m:0.55},
+    {id:'plant',    w:2, k:'p', t:'Авария на электростанции', d:'Поломка заводов по выработке энергии: тариф ×2,5.', dur:240, m:2.5}
+  ];
+
+  /* ---------- formatting ---------- */
+  var BIGU = [[1e33,'децлн'],[1e30,'нонлн'],[1e27,'октлн'],[1e24,'септлн'],[1e21,'секстлн'],[1e18,'квинтлн'],[1e15,'квадрлн'],[1e12,'трлн'],[1e9,'млрд'],[1e6,'млн']];
+  function big(n){
+    for(var i = 0; i < BIGU.length; i++) if(n >= BIGU[i][0]) return (n / BIGU[i][0]).toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ' + BIGU[i][1];
+    return null;
+  }
+  function usd(n){
+    if(!isFinite(n)) return '$∞';
+    var b = big(n);
+    if(b) return '$' + b;
+    if(n >= 1e36) return '$' + n.toExponential(2).replace('e+', '·10^');
+    var d = n < 100 ? 2 : 0;
+    return '$' + n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function btcF(n){ if(n >= 1e6){ var bg = big(n); if(bg) return bg; } return n.toFixed(8); }
+  function btcShort(n){ if(n >= 1e6){ var bg = big(n); if(bg) return bg; } return n < 1 ? n.toFixed(n < 0.01 ? 6 : 4) : n.toLocaleString('ru-RU',{maximumFractionDigits:2}); }
+  function hashF(h){
+    var u=[[1e18,'YH/s'],[1e15,'ZH/s'],[1e12,'EH/s'],[1e9,'PH/s'],[1e6,'TH/s'],[1e3,'GH/s']];
+    for(var i=0;i<u.length;i++) if(h>=u[i][0]) return (h/u[i][0]).toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ' + u[i][1];
+    return h.toLocaleString('ru-RU',{maximumFractionDigits: h < 100 ? 1 : 0}) + ' MH/s';
+  }
+  function numF(n){ return Math.floor(n).toLocaleString('ru-RU'); }
+  function timeF(s){
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    if(h > 0) return h + ' ч ' + m + ' мин';
+    if(m > 0) return m + ' мин ' + (s % 60) + ' с';
+    return s + ' с';
+  }
+  var FM = {btc:btcShort, usd:usd, hash:hashF, n:numF, time:timeF};
+  function $(id){ return document.getElementById(id); }
+  function kwF(v){ return v.toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' кВт'; }
+  function setText(el, t){ if(el && el.textContent !== t) el.textContent = t; }
+
+  /* ---------- state ---------- */
+  function freshStats(){
+    return {earned:0, bizEarned:0, spent:0, bought:0, upgrades:0, cardsSold:0, btcSold:0, peakHash:0, peakUsd:100,
+            peakPrice:BASE_PRICE, bestSale:0, play:0, elec:0, autoUsed:false, tiers:TIERS.map(function(){ return 0; }), ihist:[]};
+  }
+  function fresh(){
+    return {usd:100, btc:0, locs:[[null,null]], cur:0, price:BASE_PRICE, hist:[], auto:false, mined:0, st:freshStats(), ach:{},
+            reb:0, biz:{counts:BIZ.map(function(){ return 0; }), perks:PERKS.map(function(){ return 0; })},
+            cool:[0], daily:{day:'', streak:0}, gen:PLANTS.map(function(){ return 0; }), sec:0, q:null, ev:null, evNext:240, ep:EP_BASE, etax:1, pe:null, ehist:[], smart:true};
+  }
+  var state = fresh();
+  var histAcc = 0, ihistAcc = 0, statusTimer = null, resetTimer = null, replaceIdx = null;
+  var refFriends = 0, clan = null, clanMembers = 0, clanTop = [], clanWar = [], clanSig = '', prizeAt = 0, cloudPending = null, eAcc = 0, qAcc = 0;
+
+  function curSlots(){ return state.locs[state.cur]; }
+  function achMult(){ return 1 + 0.02 * Object.keys(state.ach).length; }
+  function cardHash(c){ return TIERS[c.t].hash * (1 + 0.35 * c.l); }
+  function effHash(c, loc){ return cardHash(c) * LOCS[loc].mult * achMult() * perkMult() * rebMult() * boostMult(); }
+  function rebMult(){ return 1 + REB_BONUS * state.reb + REF_BONUS * Math.min(REF_MAX, refFriends) + CLAN_BONUS * clanBonusN(); }
+  function perkMult(){
+    var m = 1;
+    PERKS.forEach(function(P, i){ if(state.biz.perks[i]) m += P.bonus; });
+    return m;
+  }
+  function bizCost(i){ return Math.round(BIZ[i].base * Math.pow(1.15, state.biz.counts[i])); }
+  function bizCount(){ return state.biz.counts.reduce(function(a, b){ return a + b; }, 0); }
+  function bizIncome(){
+    var s = 0;
+    BIZ.forEach(function(B, i){ s += state.biz.counts[i] * B.inc * rebMult(); });
+    s += reIncome();
+    return s * moneyMult() * (evId() === 'biz' ? 1.5 : 1);
+  }
+  function upCost(c){ return Math.round(TIERS[c.t].cost * 0.375 * Math.pow(1.45, c.l)); }
+  function sellValue(c){ return Math.floor(c.inv * 0.5); }
+  function slotCost(){ var L = LOCS[state.cur]; return Math.round(L.base * Math.pow(L.g, curSlots().length - 2)); }
+  function totalHash(){
+    var s = 0;
+    state.locs.forEach(function(slots, li){ slots.forEach(function(c){ if(c) s += effHash(c, li); }); });
+    return s;
+  }
+
+  /* ---------- status & toasts ---------- */
+  function say(msg, err){
+    var el = $('status');
+    el.textContent = msg; el.className = 'status' + (err ? ' err' : '');
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function(){ el.textContent = ''; el.className = 'status'; }, 5000);
+  }
+  function toast(title, text){
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = '<b>' + title + '</b><div>' + text + '</div>';
+    $('toasts').appendChild(t);
+    try{ donSound(784, 988); donBurst(window.innerWidth / 2, 90, 16); }catch(e){}
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 5000);
+  }
+
+  /* ---------- донаты (Telegram Stars) ---------- */
+  var DON_ITEMS = [
+    {g:'Деньги навсегда', id:'mult2', n:'Деньги x2', d:'Доход бизнеса и продажа биткоинов x2.', p:50},
+    {g:'Деньги навсегда', id:'mult15', n:'Деньги x1.5', d:'Доход бизнеса и продажа биткоинов x1.5. Вместе с x2 даёт x3.5.', p:25},
+    {g:'Дарим за любую покупку', id:'badge', n:'Значок ⭐ в рейтинге', d:'Звезда рядом с ником в таблице лидеров.', f:1},
+    {g:'Дарим за любую покупку', id:'goldnick', n:'Золотой ник', d:'Твой ник в рейтинге золотой.', f:1},
+    {g:'Дарим за любую покупку', id:'goldtheme', n:'Золотая тема', d:'Золотое оформление игры.', f:1},
+    {g:'Дарим за любую покупку', id:'fx', n:'Эффекты', d:'Конфетти при наградах и покупках.', f:1},
+    {g:'Дарим за любую покупку', id:'sounds', n:'Звуки', d:'Звуки нажатий и наград.', f:1},
+    {g:'Удобство и бонусы', id:'auto', n:'Автосбор наград', d:'Ежедневный бонус и задания забираются сами.', p:15},
+    {g:'Удобство и бонусы', id:'clanx', n:'Приз клана x1.5', d:'Награда клановой битвы x1.5 каждую неделю.', p:10},
+    {g:'Расходники', id:'starter', n:'Стартовый набор', d:'3 буста x2 по часу и 3 пропуска дня. Вдвое дешевле, чем по отдельности.', p:12, c:1},
+    {g:'Расходники', id:'skip', n:'Пропуск дня', d:'Спасает серию ежедневных наград, если пропустил один день.', p:3, c:1},
+    {g:'Расходники', id:'boost', n:'Буст x2 на 1 час', d:'Хешрейт x2 на час. Включается сразу после покупки.', p:5, c:1}
+  ];
+  var DON_STORE = 'btc-farm-don', donFlags = {}, donOnline = 0, donPoll = 0, donAudio = null;
+  try{ donFlags = JSON.parse(localStorage.getItem(DON_STORE) || '{}') || {}; }catch(e){ donFlags = {}; }
+  function dn(){ if(!state.don || typeof state.don !== 'object') state.don = {boost:0, skip:0}; return state.don; }
+  function moneyMult(){ var m = (donFlags.mult2 ? 2 : 0) + (donFlags.mult15 ? 1.5 : 0); return m || 1; }
+  function boostMult(){ return ((state.don && state.don.boost > 0) ? 2 : 1) * (evId() === 'hash' ? 1.25 : 1); }
+  /* событие недели: одинаковое для всех игроков (неделя считается по UTC) */
+  var EVENTS = [
+    {id:'gold', ic:'💰', n:'Золотая лихорадка', d:'продажа биткоинов x1.5'},
+    {id:'hash', ic:'⚡', n:'Хеш-неделя', d:'хешрейт +25%'},
+    {id:'biz', ic:'🏢', n:'Бизнес-бум', d:'доход бизнеса x1.5'},
+    {id:'power', ic:'🔌', n:'Дешёвая энергия', d:'счета за электричество -40%'}
+  ];
+  function evWeek(){ return Math.floor((Date.now() / 864e5 + 3) / 7); }
+  function evCur(){ return EVENTS[evWeek() % EVENTS.length]; }
+  function evId(){ return evCur().id; }
+  function evLeftDays(){ return Math.max(1, Math.ceil(((evWeek() + 1) * 7 - 3) - Date.now() / 864e5)); }
+  function evRender(){
+    var el = $('evb'); if(!el) return; var e = evCur();
+    el.textContent = e.ic + ' Событие недели: ' + e.n + ' (' + e.d + '). Ещё дней: ' + evLeftDays();
+  }
+  function donApplyTheme(){ document.body.classList.toggle('gold', !!donFlags.goldtheme); }
+  function donSound(a, b){
+    if(!donFlags.sounds) return;
+    try{
+      if(!donAudio){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; donAudio = new AC(); }
+      if(donAudio.state === 'suspended') donAudio.resume();
+      [a, b].forEach(function(f, i){
+        if(!f) return;
+        var o = donAudio.createOscillator(), g = donAudio.createGain(), t = donAudio.currentTime + i * 0.09;
+        o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g); g.connect(donAudio.destination); o.start(t); o.stop(t + 0.2);
+      });
+    }catch(e){}
+  }
+  function donBurst(x, y, n){
+    if(!donFlags.fx) return;
+    var em = ['⭐', '✨', '💰', '🪙', '🎉'];
+    for(var i = 0; i < n; i++){
+      var p = document.createElement('span'); p.className = 'fxp'; p.textContent = em[i % em.length];
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.style.setProperty('--dx', ((Math.random() - 0.5) * 220).toFixed(0) + 'px');
+      p.style.setProperty('--dy', (-40 - Math.random() * 160).toFixed(0) + 'px');
+      p.style.setProperty('--rot', ((Math.random() - 0.5) * 540).toFixed(0) + 'deg');
+      document.body.appendChild(p);
+      setTimeout(function(q){ return function(){ if(q.parentNode) q.parentNode.removeChild(q); }; }(p), 1100);
+    }
+  }
+  function donMsg(t){ var el = $('donmsg'); if(el) el.textContent = t || ''; }
+  function donHas(it){ return it.c ? false : !!donFlags[it.id]; }
+  function donAny(){ return !!donFlags.badge; }
+  function donRender(){
+    var body = $('donbody'); if(!body) return;
+    var h = '<div class="donsum"><div>Множитель денег: <b>x' + moneyMult() + '</b></div>' +
+      '<div>Хешрейт-буст: <b id="donboost"></b></div><div>Пропусков дня: <b>' + dn().skip + '</b></div></div>';
+    var g = '';
+    DON_ITEMS.forEach(function(it){
+      if(it.g !== g){ g = it.g; h += '<div class="subhead">' + g + '</div>'; }
+      var own = donHas(it);
+      if(it.f){ h += '<div class="row"><div class="info"><div class="n">' + it.n + '</div><div class="d">' + it.d + '</div></div><button disabled>' + (own ? 'Открыто ✓' : '🔒 за любую покупку') + '</button></div>'; return; }
+      h += '<div class="row"><div class="info"><div class="n">' + it.n + '</div><div class="d">' + it.d + '</div></div>' +
+        (own ? '<button disabled>Куплено ✓</button>' : '<div class="btns2"><button class="primary" data-act="donbuy" data-id="' + it.id + '" style="display:block;white-space:nowrap">⭐ ' + it.p + '</button>' + (ton.usd ? '<button data-act="donton" data-id="' + it.id + '" style="display:block;white-space:nowrap">💎 ' + tonAmt(it.p) + ' TON</button>' : '') + '</div>') + '</div>';
+    });
+    body.innerHTML = h;
+    donTick();
+  }
+  function donTick(){
+    var b = $('donboost');
+    if(b){ var left = Math.max(0, dn().boost); b.textContent = left > 0 ? 'x2, осталось ' + timeF(left) : 'нет'; }
+    setText($('hudon'), donOnline > 0 ? '👥 в сети: ' + donOnline : '');
+    setText($('doninfo'), donOnline > 0 ? 'в сети: ' + donOnline : '');
+  }
+  var ton = {usd:0, addr:''};
+  function tonAmt(stars){ return ton.usd ? Math.max(0.01, Math.ceil(stars * 0.02 / ton.usd * 100) / 100).toFixed(2) : ''; }
+  function tonLoad(){
+    if(!lbConfigured()) return;
+    lbCall('get_ton_info', {}).then(function(r){
+      var o = Array.isArray(r) ? r[0] : r;
+      var ok = o && o.usd > 0 && o.addr && o.age < 86400;
+      var was = ton.usd; ton.usd = ok ? o.usd : 0; ton.addr = ok ? o.addr : '';
+      if(ton.usd !== was) donRender();
+    }).catch(function(){});
+  }
+  function donBuyTon(id){
+    var it = DON_ITEMS.filter(function(x){ return x.id === id; })[0]; if(!it || !ton.usd) return;
+    var uid = 0; try{ uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id; }catch(e){}
+    if(!uid){ donMsg('Оплата TON работает только в Telegram: открой игру через @' + BOT_NAME + '.'); return; }
+    var amt = tonAmt(it.p), text = 'farm-' + uid + '-' + id;
+    var url = 'https://app.tonkeeper.com/transfer/' + ton.addr + '?amount=' + Math.round(amt * 1e9) + '&text=' + encodeURIComponent(text);
+    donMsg('Открываю кошелёк. Переведи ' + amt + ' TON, комментарий «' + text + '» не меняй. Покупка появится сама в течение минуты после перевода.');
+    donPoll = Date.now() + 900000;
+    try{ if(tg && tg.openLink){ tg.openLink(url); return; } }catch(e){}
+    try{ window.open(url, '_blank'); }catch(e){}
+  }
+  function donBuy(id){
+    var it = DON_ITEMS.filter(function(x){ return x.id === id; })[0]; if(!it) return;
+    var url = 'https://t.me/' + BOT_NAME + '?start=buy_' + id;
+    if(!tgInit()){ donMsg('Покупки работают только в Telegram: открой игру через @' + BOT_NAME + '.'); return; }
+    donMsg('Открываю оплату в чате с ботом. После оплаты вернись в игру: покупка появится сама.');
+    try{ if(tg && tg.openTelegramLink){ tg.openTelegramLink(url); donStartPoll(); return; } }catch(e){}
+    donMsg('Открой в Telegram: ' + url);
+  }
+  function donStartPoll(){ donPoll = Date.now() + 180000; }
+  function donFetch(){
+    if(!lbConfigured() || !tgInit()) return Promise.resolve();
+    return lbCall('claim_purchases', {}).then(function(rows){
+      var got = false;
+      (Array.isArray(rows) ? rows : []).forEach(function(r){
+        var q = Math.min(50, r.qty | 0);
+        if(r.item === 'boost'){ dn().boost = Math.min(36000, dn().boost + 3600 * q); got = true; }
+        else if(r.item === 'starter'){ dn().boost = Math.min(36000, dn().boost + 3600 * 3 * q); dn().skip = Math.min(50, dn().skip + 3 * q); got = true; }
+        else if(r.item === 'skip'){ dn().skip = Math.min(50, dn().skip + q); got = true; }
+      });
+      if(got){ toast('Покупка получена', 'Расходники добавлены.'); save(); }
+      return lbCall('get_purchases', {});
+    }).then(function(rows){
+      var f = {}, before = JSON.stringify(donFlags);
+      (Array.isArray(rows) ? rows : []).forEach(function(r){
+        if(DON_ITEMS.some(function(x){ return x.id === r.item && !x.c; })) f[r.item] = 1;
+      });
+      donFlags = f;
+      try{ localStorage.setItem(DON_STORE, JSON.stringify(f)); }catch(e){}
+      donApplyTheme();
+      if(before !== JSON.stringify(f)){ toast('Покупка получена', 'Спасибо за поддержку!'); }
+      donRender();
+    }).catch(function(){});
+  }
+  function donPing(){
+    if(!lbConfigured() || !lb.id || !tgInit()) return;
+    lbCall('ping', {p_token:lb.id.token}).catch(function(){}).then(function(){ return lbCall('get_online', {}); })
+      .then(function(n){ if(typeof n === 'number'){ donOnline = n; donTick(); } }).catch(function(){});
+  }
+  function donAuto(){
+    if(!donFlags.auto) return;
+    var nx = dailyNext(); if(!nx.claimed) actDaily();
+    if(state.q) ['h', 'd', 'w'].forEach(function(g){
+      (Array.isArray(state.q[g]) ? state.q[g] : []).forEach(function(x, i){ if(x && !x.done && qProg(x) >= x.target) actQClaim(g, i); });
+    });
+  }
+  function donInit(){
+    donApplyTheme(); donRender(); evRender(); setInterval(evRender, 60000);
+    document.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button.primary') : null;
+      if(!b || b.disabled) return;
+      donSound(660, 0); donBurst(e.clientX, e.clientY, 7);
+    }, true);
+    setInterval(function(){
+      var d = dn(); if(d.boost > 0) d.boost = Math.max(0, d.boost - 1);
+      donTick(); donAuto();
+    }, 1000);
+    donFetch(); donPing();
+    setInterval(donPing, 60000);
+    setInterval(function(){ if(Date.now() < donPoll) donFetch(); }, 4000);
+    setInterval(donFetch, 60000);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) donFetch(); });
+  }
+
+  /* ---------- недвижимость ---------- */
+  var REAL = [
+    {name:'Студия',            base:20000,        inc:30,        max:10, d:'Сдаём посуточно'},
+    {name:'Квартира в центре', base:150000,       inc:260,       max:10, d:'Стабильная аренда'},
+    {name:'Таунхаус',          base:1200000,      inc:2200,      max:8,  d:'Семьи снимают на годы'},
+    {name:'Офисный этаж',      base:9000000,      inc:17000,     max:8,  d:'Арендаторы из IT'},
+    {name:'Торговый центр',    base:70000000,     inc:140000,    max:6,  d:'Аренда магазинов'},
+    {name:'Отель у моря',      base:600000000,    inc:1300000,   max:5,  d:'Курорт круглый год'},
+    {name:'Небоскрёб',         base:5000000000,   inc:11000000,  max:4,  d:'Офисы по всему городу'},
+    {name:'Частный остров',    base:60000000000,  inc:140000000, max:3,  d:'Элитные виллы'}
+  ];
+  function reArr(){ if(!Array.isArray(state.re)) state.re = []; while(state.re.length < REAL.length) state.re.push(0); return state.re; }
+  function reCost(i){ return Math.round(REAL[i].base * Math.pow(1.2, reArr()[i])); }
+  function reIncome(){ var t = 0; reArr().forEach(function(n, i){ if(REAL[i]) t += n * REAL[i].inc; }); return t * rebMult(); }
+  function renderRE(){
+    var el = $('relist'); if(!el) return;
+    var h = '';
+    REAL.forEach(function(R, i){
+      var n = reArr()[i];
+      h += '<div class="row"><div class="info"><div class="n">' + R.name + ' <span class="sub" style="font-weight:400">· есть: ' + n + ' из ' + R.max + '</span></div>' +
+        '<div class="d">' + R.d + '<br>' + usd(R.inc * rebMult()) + '/с с каждого' + (n ? ' · итого ' + usd(n * R.inc * rebMult()) + '/с' : '') + '</div></div>' +
+        (n >= R.max ? '<button disabled>Максимум</button>' : '<button class="primary" data-act="rebuy" data-i="' + i + '" data-need="' + reCost(i) + '">' + usd(reCost(i)) + '</button>') + '</div>';
+    });
+    el.innerHTML = h;
+    setText($('reinfo'), 'доход: ' + usd(reIncome()) + '/с');
+    updateDynamic();
+  }
+  function actReBuy(i){
+    var R = REAL[i], n = reArr()[i];
+    if(n >= R.max){ say('Лимит: у тебя уже ' + R.max + ' × «' + R.name + '».', true); return; }
+    var cost = reCost(i);
+    if(state.usd < cost){ say('Не хватает денег на «' + R.name + '».', true); return; }
+    state.usd -= cost; state.st.spent += cost; reArr()[i]++;
+    say('«' + R.name + '» куплена: +' + usd(R.inc * rebMult()) + '/с.');
+    renderRE(); save();
+  }
+
+  /* ---------- колесо удачи ---------- */
+  var WHEEL = [
+    {ic:'💵', t:'1 час дохода',  k:'cash', v:1,    w:28},
+    {ic:'💰', t:'3 часа дохода', k:'cash', v:3,    w:22},
+    {ic:'⚡', t:'буст x2 на 30 минут', k:'boost', v:1800, w:14},
+    {ic:'🗓️', t:'пропуск дня',  k:'skip', v:1,    w:8},
+    {ic:'💎', t:'8 часов дохода', k:'cash', v:8,   w:10},
+    {ic:'🔁', t:'ещё одна попытка', k:'spin', v:1, w:6},
+    {ic:'🪙', t:'30 минут дохода', k:'cash', v:0.5, w:10},
+    {ic:'👑', t:'ДЖЕКПОТ: 24 часа дохода', k:'cash', v:24, w:2}
+  ];
+  var wheelBusy = false;
+  function whS(){ if(!state.wh || typeof state.wh !== 'object') state.wh = {day:'', extra:0}; return state.wh; }
+  function incNow(){ return Math.max(0, calc().net) + bizIncome(); }
+  function applyPrize(P){
+    var m = '';
+    if(P.k === 'cash'){ var r = Math.max(500, Math.round(incNow() * 3600 * P.v)); state.usd += r; m = usd(r); }
+    else if(P.k === 'boost'){ dn().boost = Math.min(36000, dn().boost + P.v); m = 'хешрейт x2 на ' + Math.round(P.v / 60) + ' мин'; }
+    else if(P.k === 'skip'){ dn().skip = Math.min(50, dn().skip + P.v); m = 'пропуск дня'; donRender(); }
+    else if(P.k === 'spin'){ whS().extra = Math.min(20, whS().extra + 1); m = 'ещё одна попытка'; }
+    return m;
+  }
+  function renderWheel(){
+    var w = $('wheel'); if(!w) return;
+    var h = '';
+    WHEEL.forEach(function(P, i){ h += '<i style="transform:rotate(' + (i * 45 + 22.5) + 'deg)"><b>' + P.ic + '</b></i>'; });
+    w.innerHTML = h; updateWheel();
+  }
+  function updateWheel(){
+    var b = $('spinbtn'); if(!b) return;
+    var w = whS(), can = w.day !== dayKey(new Date()) || w.extra > 0;
+    b.disabled = wheelBusy || !can;
+    setText(b, can ? (w.day === dayKey(new Date()) ? 'Крутить (бонус-попытка: ' + w.extra + ')' : 'Крутить бесплатно') : 'Следующая попытка через ' + timeF(qLeft('d')));
+    setText($('wheelinfo'), 'раз в день');
+  }
+  function actSpin(){
+    var w = whS(), today = dayKey(new Date());
+    if(wheelBusy) return;
+    if(w.day !== today) w.day = today; else if(w.extra > 0) w.extra--; else return;
+    var r = Math.random() * 100, acc = 0, idx = 0;
+    for(var i = 0; i < WHEEL.length; i++){ acc += WHEEL[i].w; if(r < acc){ idx = i; break; } }
+    var P = WHEEL[idx], msg = applyPrize(P);
+    wheelBusy = true; save();
+    var el = $('wheel'), cur = +el.getAttribute('data-rot') || 0;
+    var target = cur + 360 * 5 + ((360 - (idx * 45 + 22.5)) - (cur % 360) + 360) % 360;
+    el.setAttribute('data-rot', target); el.style.transform = 'rotate(' + target + 'deg)';
+    setTimeout(function(){
+      wheelBusy = false;
+      setText($('wheelmsg'), P.ic + ' ' + P.t + ': ' + msg);
+      toast('Колесо удачи', P.ic + ' ' + P.t + (P.k === 'cash' ? ': ' + msg : '') + '.');
+      updateWheel(); updateDynamic(); save();
+    }, 4200);
+    updateWheel();
+  }
+
+  /* ---------- челленджи дня ---------- */
+  var CT = {
+    earn:   {m:function(){ return state.st.earned + state.st.bizEarned; }, t:function(v){ return 'Заработать ' + usd(v); }, f:'usd'},
+    mine:   {m:function(){ return state.mined; }, t:function(v){ return 'Намайнить ' + btcShort(v) + ' BTC'; }, f:'btc'},
+    buy:    {m:function(){ return state.st.bought; }, t:function(v){ return 'Купить видеокарт: ' + Math.round(v); }, f:'n'},
+    upg:    {m:function(){ return state.st.upgrades; }, t:function(v){ return 'Прокачать карты: ' + Math.round(v) + ' раз'; }, f:'n'},
+    play:   {m:function(){ return state.st.play; }, t:function(v){ return 'Провести в игре ' + timeF(v); }, f:'time'},
+    sell:   {m:function(){ return state.st.btcSold; }, t:function(v){ return 'Продать ' + btcShort(v) + ' BTC'; }, f:'btc'}
+  };
+  var CREW = [
+    {k:'boost', v:3600, t:'буст x2 на 1 час'},
+    {k:'skip',  v:1,    t:'пропуск дня'},
+    {k:'spin',  v:1,    t:'бонус-попытка колеса'},
+    {k:'cash',  v:6,    t:'6 часов дохода'},
+    {k:'boost', v:1800, t:'буст x2 на 30 минут'}
+  ];
+  function chS(){ if(!state.chl || typeof state.chl !== 'object') state.chl = {day:'', list:[]}; return state.chl; }
+  function makeCh(type){
+    var c = calc(), r = incNow(), target;
+    if(type === 'earn') target = Math.max(5000, r * 5400);
+    else if(type === 'mine') target = Math.max(0.002, c.rate * 5400);
+    else if(type === 'buy') target = 3;
+    else if(type === 'upg') target = 5;
+    else if(type === 'play') target = 1800;
+    else target = Math.max(0.002, c.rate * 3600);
+    return {type:type, target:target, base:CT[type].m(), done:false};
+  }
+  function ensureCh(){
+    var ch = chS(), today = dayKey(new Date());
+    if(ch.day === today && ch.list.length) return false;
+    var pool = ['earn', 'mine', 'buy', 'upg', 'play', 'sell'], list = [], i;
+    for(i = 0; i < 2; i++){
+      var t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], x = makeCh(t);
+      var rw = i === 0 ? CREW[0] : CREW[1 + Math.floor(Math.random() * (CREW.length - 1))];
+      x.rw = {k:rw.k, v:rw.v, t:rw.t}; list.push(x);
+    }
+    state.chl = {day:today, list:list}; return true;
+  }
+  function chProg(x){ return Math.max(0, CT[x.type].m() - x.base); }
+  function renderCh(){
+    var el = $('chlist'); if(!el) return;
+    var h = '';
+    chS().list.forEach(function(x, i){
+      h += '<div class="row qrow chrow" data-ch="' + i + '"><div class="info"><div class="n">' + CT[x.type].t(x.target) + '</div>' +
+        '<div class="bar"><i></i></div><div class="d chpv"></div></div>' +
+        (x.done ? '<button disabled>Получено</button>' : '<button class="primary" data-act="chclaim" data-i="' + i + '" disabled>Забрать</button>') + '</div>';
+    });
+    el.innerHTML = h; updateCh();
+  }
+  function updateCh(){
+    setText($('chinfo'), 'обновятся через ' + timeF(qLeft('d')));
+    chS().list.forEach(function(x, i){
+      var el = document.querySelector('[data-ch="' + i + '"]'); if(!el) return;
+      var p = Math.min(chProg(x), x.target), f = CT[x.type].f;
+      el.querySelector('.bar i').style.width = (p / x.target * 100).toFixed(1) + '%';
+      el.querySelector('.chpv').innerHTML = FM[f](p) + ' / ' + FM[f](x.target) + ' · награда: <span class="rw">' + x.rw.t + '</span>';
+      var b = el.querySelector('button[data-act="chclaim"]'); if(b) b.disabled = chProg(x) < x.target;
+    });
+  }
+  function actChClaim(i){
+    var x = chS().list[i];
+    if(!x || x.done || chProg(x) < x.target) return;
+    x.done = true;
+    var P = {k:x.rw.k, v:x.rw.v, t:x.rw.t}, m = applyPrize(P);
+    toast('Челлендж выполнен', 'Награда: ' + x.rw.t + (P.k === 'cash' ? ' (' + m + ')' : '') + '.');
+    renderCh(); updateWheel(); updateDynamic(); save();
+  }
+  function normChl(c){
+    var out = {day:'', list:[]};
+    if(!c || typeof c !== 'object') return out;
+    out.day = String(c.day || '');
+    out.list = (Array.isArray(c.list) ? c.list : []).filter(function(x){
+      return x && CT[x.type] && isFinite(+x.target) && +x.target > 0 && isFinite(+x.base) && x.rw && typeof x.rw.k === 'string';
+    }).slice(0, 2).map(function(x){ return {type:x.type, target:+x.target, base:+x.base, done:!!x.done, rw:{k:x.rw.k, v:Math.max(0, +x.rw.v || 0), t:String(x.rw.t || '')}}; });
+    return out;
+  }
+
+  /* ---------- босс недели (общий для всех) ---------- */
+  var BOSSES = [['🐉','Дракон-майнер'],['👾','Вирус Троян'],['🤖','Мегабот'],['🦖','Ящер блокчейна'],['👹','Демон комиссий'],['🛸','Пришелец-хакер']];
+  var boss = {d:null, busy:false, nextHit:0, msg:''};
+  function bossIdx(wk){ var h = 0; for(var i = 0; i < wk.length; i++) h = (h * 31 + wk.charCodeAt(i)) % 997; return h % BOSSES.length; }
+  function bossLoad(){
+    if(!lbConfigured()) return;
+    lbCall('boss_state', {}).then(function(r){
+      boss.d = Array.isArray(r) ? r[0] : r; renderBoss();
+    }).catch(function(){ if(!boss.d){ var b = $('bossbox'); if(b) b.innerHTML = '<div class="sub">Босс пока недоступен.</div>'; } });
+  }
+  function renderBoss(){
+    var b = $('bossbox'); if(!b) return;
+    var d = boss.d; if(!d){ return; }
+    var B = BOSSES[bossIdx(d.wk)], hp = Math.max(0, d.hp_max - d.dmg), dead = hp <= 0;
+    var days = Math.floor(d.secs_left / 86400), hrs = Math.floor(d.secs_left % 86400 / 3600);
+    var inf = $('bossinfo'); if(inf) inf.textContent = 'ещё ' + days + ' д ' + hrs + ' ч';
+    var pct = Math.max(0, Math.min(100, hp / d.hp_max * 100));
+    var h = '<div style="font-size:42px;text-align:center">' + B[0] + '</div><div style="text-align:center"><b>' + B[1] + '</b></div>' +
+      '<div class="bar" style="margin:8px 0"><i style="width:' + pct + '%;background:#e5484d"></i></div>' +
+      '<div class="sub" style="text-align:center">' + (dead ? 'Побеждён всеми игроками!' : 'HP: ' + Math.ceil(hp).toLocaleString('ru-RU') + ' / ' + Math.round(d.hp_max).toLocaleString('ru-RU')) + '</div>' +
+      '<div class="sub" style="text-align:center">Твой урон: ' + Math.round(d.my_dmg) + ' · ударов: ' + d.my_hits + ' (нужно 5 для награды)</div>';
+    if(dead){
+      if(d.my_claimed) h += '<div class="btns"><button disabled>Награда получена</button></div>';
+      else if(d.my_hits >= 5) h += '<div class="btns"><button class="primary" data-act="bossclaim">Забрать награду</button></div>';
+      else h += '<div class="sub" style="text-align:center">Ты нанёс мало ударов — в этот раз без награды.</div>';
+    } else h += '<div class="btns"><button class="primary" id="bossbtn" data-act="bosshit">Ударить</button></div>';
+    if(boss.msg) h += '<div class="sub" style="text-align:center">' + boss.msg + '</div>';
+    b.innerHTML = h; bossTick();
+  }
+  function bossTick(){
+    var btn = $('bossbtn'); if(!btn) return;
+    var left = Math.ceil((boss.nextHit - Date.now()) / 1000);
+    btn.disabled = boss.busy || left > 0; btn.textContent = left > 0 ? 'Ждём ' + left + ' с' : 'Ударить';
+  }
+  function actBossHit(){
+    if(boss.busy || !lb.id) return; boss.busy = true; bossTick();
+    lbCall('boss_hit', {p_token:lb.id.token}).then(function(r){
+      boss.busy = false;
+      if(r === 'ok' || r === 'cooldown') boss.nextHit = Date.now() + (r === 'ok' ? 30000 : 5000);
+      boss.msg = r === 'ok' ? '💥 Удар! −100 HP' : r === 'novice' ? 'Сначала заработай хотя бы $1 000.' : r === 'cooldown' ? 'Рано, подожди.' : r === 'dead' ? '' : 'Не удалось ударить.';
+      bossLoad(); renderBoss();
+    }).catch(function(){ boss.busy = false; boss.msg = 'Нет связи.'; renderBoss(); });
+  }
+  function actBossClaim(){
+    lbCall('boss_claim', {}).then(function(r){
+      if(r === 'ok'){
+        var g = Math.max(1000, Math.round(incNow() * 4 * 3600)); state.usd += g;
+        dn().boost = Math.min(36000, dn().boost + 3600); donRender();
+        boss.msg = '🎁 Награда: ' + usd(g) + ' и хешрейт x2 на 1 час'; save();
+      } else boss.msg = 'Награда недоступна.';
+      bossLoad(); renderBoss();
+    }).catch(function(){ boss.msg = 'Нет связи.'; renderBoss(); });
+  }
+  function funInit(){
+    ensureCh(); renderCh(); renderWheel(); renderRE(); bossLoad(); setInterval(bossLoad, 30000); setInterval(bossTick, 1000);
+    setInterval(function(){ if(ensureCh()) renderCh(); else updateCh(); updateWheel(); }, 2000);
+  }
+
+
+  /* ---------- язык (RU/EN) ---------- */
+  var EN_DICT = {"Абсолютная":"Absolute","Авария на электростанции":"Power plant failure","Авто-отключать убыточные карты (когда электричество дороже дохода)":"Auto-switch off unprofitable cards (when power costs more than income)","Авто":"Auto","Автоматизация":"Automation","Автопродажа включена:":"Auto-sell on:","Автопродажа, когда курс в плюсе":"Auto-sell when the rate is up","Автосбор наград":"Auto-claim rewards","Аккаунт заблокирован":"Account banned","Алгоритмы из будущего":"Algorithms from the future","Антивирус":"Antivirus","Аншлаг":"Full house","Аренда магазинов":"Shop rentals","Арендаторы из":"Tenants from","Базовая":"Basic","Берём старое железо, продаём дороже":"Buy old hardware, sell for more","Бессмертный майнер":"Immortal miner","Бизнес-бум":"Business boom","Бизнес":"Business","Битва кланов недели":"Clan battle of the week","Биткоин-ферма":"Bitcoin Farm","Биткоиновый кит":"Bitcoin whale","Биткоины":"Bitcoins","Блэкаут":"Blackout","Божественная":"Divine","Бонус за приглашение":"Invite bonus","Бонус на сегодня получен. Заходи завтра: чем длиннее серия, тем больше награда (до 7 дней, потом остаётся максимум).":"Today's bonus claimed. Come back tomorrow: the longer the streak, the bigger the reward (up to 7 days, then it stays at max).","Босс недели":"Boss of the week","Босс пока недоступен.":"Boss is not available yet.","Буст":"Boost","В клане нет мест (максимум":"The clan is full (max","В облаке":"In the cloud","В таблице ты без имени: задай":"You have no name in the table: set","В этой локации нет свободных мест. Купи новое или перейди в другую локацию.":"No free slots in this location. Buy a new one or move to another location.","Вернут":"Will return","Вертикально интегрированный холдинг":"Vertically integrated holding","Ветер дует, счёт не растёт":"The wind blows, the bill doesn't grow","Ветеран фермы":"Farm veteran","Ветрогенератор":"Wind turbine","Вечный майнер":"Eternal miner","Вирус Троян":"Trojan virus","Включи автопродажу":"Turn on auto-sell","Включить все":"Turn all on","Включить":"Turn on","Владей 25 бизнесами одновременно":"Own 25 businesses at once","Владей хотя бы раз каждой ступенью видеокарт":"Own every tier of graphics cards at least once","Вместе с":"Together with","Время в игре":"Time in game","Все видеокарты включены.":"All graphics cards are on.","Все видеокарты выключены: электричество не тратится.":"All cards are off: no electricity used.","Все карты стоят. Включи их или подожди, пока электричество подешевеет.":"All cards are idle. Turn them on or wait for electricity to get cheaper.","Все":"All","Всего понемногу":"A bit of everything","Вселенская":"Universal","Вставь код сохранения в поле: он начинается с":"Paste the save code into the field: it starts with","Вступаем…":"Joining…","Вступай в мой клан":"Join my clan","Вступи в клан к друзьям: за каждого участника +2% к хешрейту и доходу бизнеса (до 10 участников). Кланы соревнуются по сумме заработанного.":"Join your friends' clan: +2% hashrate and business income per member (up to 10 members). Clans compete by total earnings.","Вступить":"Join","Вся индустрия работает на тебя":"The whole industry works for you","Второе рождение":"Second birth","Выбери новую карту в магазине: старая продастся за половину вложенного.":"Pick a new card in the shop: the old one sells for half of its cost.","Выделенный канал":"Dedicated line","Выйти из клана":"Leave clan","Выключить все":"Turn all off","Выключить":"Turn off","Выше облаков":"Above the clouds","Газовая электростанция":"Gas power plant","Галактическая":"Galactic","Гараж":"Garage","Гигахеш":"Gigahash","Государство повысило налог на энергию: тариф +30% насовсем.":"The government raised the energy tax: rate +30% permanently.","График дохода":"Income chart","График курса":"Rate chart","Грузим":"Loading","ДЖЕКПОТ: 24 часа дохода":"JACKPOT: 24 hours of income","Дарим за любую покупку":"Free with any purchase","Дата-центр":"Data center","Демон комиссий":"Fee demon","Деньги и доход в секунду":"Money and income per second","Деньги навсегда":"Money forever","Деньги":"Money","Десятая доля":"A tenth","Десятая жизнь":"Tenth life","Десять гигахешей":"Ten gigahashes","Дешёвая энергия":"Cheap energy","Дешёвое электричество":"Cheap electricity","До конца недели:":"Until end of week:","Доведи любую карту до 10 уровня":"Upgrade any card to level 10","Донат":"Donate","Доплата":"Extra payment","Достигни хешрейта":"Reach hashrate","Достижение:":"Achievement:","Достижения":"Achievements","Доход бизнеса и продажа биткоинов":"Business income and bitcoin sales","Доход бизнеса":"Business income","Доход в долларах за секунду, последние 5 минут":"Income in dollars per second, last 5 minutes","Доход":"Income","Дракон-майнер":"Dragon miner","Друзья":"Friends","Ежедневный бонус и задания забираются сами.":"Daily bonus and quests are claimed automatically.","Ежедневный бонус":"Daily bonus","Ещё дней:":"Days left:","Ещё одна карта в локации":"One more card in the location","Ещё":"More","Ждём":"Wait","За каждого друга, который откроет игру по твоей ссылке и заработает":"For each friend who opens the game via your link and earns","За накрутку и обход правил игры.":"For cheating or bypassing game rules.","Забрать награду":"Claim reward","Забрать":"Claim","Заброшенный завод":"Abandoned factory","Завод охлаждения":"Cooling plant","Загрузить из поля":"Load from field","Загрузить его вместо текущего?":"Load it instead of the current one?","Загрузить":"Load","Загрузка…":"Loading…","Задание выполнено":"Quest completed","Задания":"Quests","Замена:":"Replacing:","Заменить текущий прогресс?":"Replace current progress?","Заменить":"Replace","Заполни все места в локации до максимума":"Fill all slots in a location to the max","Заработано на продаже":"Earned from sales","Заработано":"Earned","Заработать бизнесом":"Earn with businesses","Заработать":"Earn","Заходи в Биткоин-ферму: майним вместе!":"Join Bitcoin Farm: let's mine together!","Защита на максимуме":"Protection at maximum","Защита от хакеров":"Hacker protection","Защита спасла часть.":"Protection saved part of it.","Звезда рядом с ником в таблице лидеров.":"A star next to your name in the leaderboard.","Звуки нажатий и наград.":"Click and reward sounds.","Звуки":"Sounds","Звёздная":"Stellar","Значок":"Badge","Золотая лихорадка":"Gold rush","Золотая тема":"Gold theme","Золотое оформление игры.":"Golden game look.","Золотой ник":"Gold name","ИИ-лаборатория":"AI lab","ИИ-оптимизатор":"AI optimizer","Игровые часы и дешёвый чай":"Gaming hours and cheap tea","Империя хешрейта":"Hashrate empire","Интернет для ферм по всей планете":"Internet for farms worldwide","Интернет-кафе":"Internet cafe","Итого":"Total","Кабели, термопаста и вентиляторы":"Cables, thermal paste and fans","Каждый час":"Every hour","Карта встаёт в первое свободное место выбранной локации":"The card goes into the first free slot of the chosen location","Карта сломалась":"Card broke","Карты здесь работают в":"Cards here work at","Карты работают холоднее и быстрее":"Cards run cooler and faster","Квантовая лаборатория":"Quantum lab","Квантовый чип":"Quantum chip","Квартира в центре":"Downtown apartment","Киоск «Всё для ПК":"Kiosk “Everything for PC","Клан с таким кодом не найден.":"No clan with that code was found.","Клан создан! Позови друзей по коду.":"Clan created! Invite friends with the code.","Клановая битва:":"Clan battle:","Кланы":"Clans","Клан":"Clan","Код для вступления:":"Join code:","Код клана от друга":"Clan code from a friend","Код клана":"Clan code","Код клана: 6 символов (цифры и буквы":"Clan code: 6 characters (digits and letters","Код не подходит: он повреждён или скопирован не целиком.":"Invalid code: it is damaged or copied incompletely.","Код показан в поле выше: выдели его целиком и скопируй вручную.":"The code is shown in the field above: select it all and copy manually.","Код скопирован. Открой другую версию игры и вставь его в это же поле, потом нажми «Загрузить из поля».":"Code copied. Open the other version of the game, paste it into the same field, then press “Load from field”.","Код сохранения вида":"Save code like","Код сохранения":"Save code","Колесо удачи":"Wheel of fortune","Коллекционер":"Collector","Комиссия с каждой сделки":"Fee on every deal","Компании-партнёры (покупаются один раз)":"Partner companies (bought once)","Комплектующие для соседних ферм":"Parts for neighbouring farms","Конфетти при наградах и покупках.":"Confetti on rewards and purchases.","Корпорация «Сатоши":"Satoshi Corporation","Корпорация «Хешкорп":"Hashcorp Corporation","Космическая":"Cosmic","Космопорт":"Spaceport","Кредиты и вклады в биткоинах":"Loans and deposits in bitcoin","Криптобанк":"Crypto bank","Криптобиржа":"Crypto exchange","Крутить бесплатно":"Spin for free","Крутить (бонус-попытка:":"Spin (bonus spin:","Крутить":"Spin","Купи видеокарту в магазине":"Buy a graphics card in the shop","Купи все компании-партнёры":"Buy all partner companies","Купи защиту, чтобы такого не было.":"Buy protection so this won't happen.","Купи первую видеокарту":"Buy your first graphics card","Купи свой первый бизнес":"Buy your first business","Купить видеокарт:":"Buy cards:","Купить за":"Buy for","Куплено карт":"Cards bought","Куплено новое место.":"New slot bought.","Куплено":"Bought","Курорт круглый год":"Year-round resort","Курс":"Rate","Курсы по майнингу":"Mining courses","Легенда фермы":"Farm legend","Легендарная":"Legendary","Лимит: у тебя уже":"Limit: you already have","Ломбард видеокарт":"Graphics card pawn shop","Лунная база":"Moon base","Лунный филиал":"Moon branch","Лучшая цена продажи":"Best sale price","Магазин видеокарт":"Graphics card shop","Магазин электроники":"Electronics store","Магазины и компании с доходом":"Shops and companies with income","Магазин":"Shop","Магнат":"Tycoon","Майнинг-бум":"Mining boom","Майнинг-пул":"Mining pool","Максимальный уровень":"Max level","Максимум":"Maximum","Марс":"Mars","Мастер разгона":"Overclock master","Мастерская пайки":"Soldering workshop","Мегабот":"Megabot","Место":"Slot","Миллионер":"Millionaire","Мини-АЭС":"Mini nuclear plant","Мифическая":"Mythic","Множитель денег:":"Money multiplier:","Мойка видеокарт":"Graphics card wash","Мощно и дёшево, если не думать о последствиях":"Powerful and cheap, if you ignore the consequences","Награда клановой битвы":"Clan battle reward","Награда недоступна.":"Reward unavailable.","Награда получена":"Reward claimed","Награда растёт с каждым днём подряд: до +150% на седьмой день. Пропустишь день, серия начнётся заново.":"The reward grows every day in a row: up to +150% on day seven. Miss a day and the streak restarts.","Награда:":"Reward:","Нагрев":"Heat","Название клана":"Clan name","Название: 3–20 символов, буквы, цифры, пробел":"Name: 3–20 characters, letters, digits, space","Накопи":"Save up","Налог на электричество снизили: тариф":"Electricity tax lowered: rate","Налог на электричество":"Electricity tax","Налог снижен":"Tax lowered","Налоговая проверка":"Tax audit","Намайнено всего":"Total mined","Намайнено":"Mined","Намайни":"Mine","Намайнить":"Mine","Находка":"Lucky find","Начать заново":"Start over","Нашёл забытый кошелёк:":"Found a forgotten wallet:","Нашёл забытый кошелёк.":"Found a forgotten wallet.","Не получилось. Попробуй позже.":"Failed. Try again later.","Не удалось записать сохранение в браузере.":"Could not write the save in the browser.","Не удалось отправить результат, попробуем позже.":"Could not send the result, will retry later.","Не удалось получить ссылку. Попробуй позже.":"Could not get the link. Try again later.","Не удалось ударить.":"Could not hit.","Не хватает денег на замену.":"Not enough money to replace.","Не хватает денег на защиту.":"Not enough money for protection.","Не хватает денег на компанию":"Not enough money for the company","Не хватает денег на новое место.":"Not enough money for a new slot.","Не хватает денег на охлаждение.":"Not enough money for cooling.","Не хватает денег на переезд.":"Not enough money to move.","Не хватает денег на перерождение.":"Not enough money for rebirth.","Не хватает денег на прокачку.":"Not enough money to upgrade.","Не хватает денег на ремонт.":"Not enough money to repair.","Не хватает денег на":"Not enough money for","Не хватает денег: нужно":"Not enough money: need","Небоскрёб":"Skyscraper","Недвижимость":"Real estate","Неделя":"Week","Нейро":"Neuro","Нейросети оптимизируют каждую карту":"Neural nets optimize every card","Некорректное значение.":"Invalid value.","Нет связи. Попробуй позже.":"No connection. Try again later.","Нет связи.":"No connection.","Нечем платить за электричество":"Can't pay for electricity","Новая локация открыта:":"New location unlocked:","Новое место":"New slot","Ночная смена":"Night shift","Нужные связи":"Useful connections","Обвал рынка":"Market crash","Облако":"Cloud","Облачное сохранение недоступно в этой версии":"Cloud save is unavailable in this version","Облачное сохранение работает только внутри":"Cloud save works only inside","Облачный хостинг":"Cloud hosting","Обновить":"Refresh","Общий пул делится наградой":"The shared pool splits the reward","Один маленький шаг":"One small step","Оплати электричества на":"Pay for electricity","Оплатить электричества на":"Pay for electricity","Оплачено электричества":"Electricity paid","Орбитальная станция":"Orbital station","Орбитальный пул":"Orbital pool","Оставить текущее":"Keep current","Осталось":"Left","Отель у моря":"Seaside hotel","Открой «Лунную базу":"Unlock “Moon base","Открой «Орбитальную станцию":"Unlock “Orbital station","Открой бизнес каждого вида":"Open every kind of business","Открой в":"Open in","Открой локацию «Дата-центр":"Unlock location “Data center","Открой локацию «Склад":"Unlock location “Warehouse","Открываю оплату в чате с ботом. После оплаты вернись в игру: покупка появится сама.":"Opening payment in the bot chat. After paying, come back to the game: the purchase will appear by itself.","Открыто":"Unlocked","Открыть:":"Unlock:","Отмена":"Cancel","Отменить замену":"Cancel replace","Офисный этаж":"Office floor","Офисы по всему городу":"Offices across the city","Охлаждение: максимум":"Cooling: max","Охлаждение":"Cooling","Охрана серверной":"Server room security","Первая десятка тысяч":"First ten thousand","Первая карта":"First card","Первые сатоши":"First satoshis","Перегрев: хешрейт снижен до":"Overheating: hashrate reduced to","Переезд на склад":"Move to the warehouse","Перенос сохранения":"Save transfer","Переродиться за":"Rebirth for","Перерождение":"Rebirth","Перерождения":"Rebirths","Переход на более дешёвый способ выработки: тариф":"Switch to a cheaper energy source: rate","Побеждает клан, который заработает больше всех за неделю. Награда по итогам: 1 место — доход за 3 часа, 2 место — за 2 часа, 3 место — за 1 час (получает каждый, кто был в клане и играл).":"The clan that earns the most in a week wins. Rewards: 1st place — 3 hours of income, 2nd — 2 hours, 3rd — 1 hour (every member who played gets it).","Побеждён всеми игроками!":"Defeated by all players together!","Подбирает режимы под каждую карту":"Tunes modes for each card","Подводная ферма":"Underwater farm","Позвать в клан":"Invite to clan","Позвать друга":"Invite a friend","Пока никого нет. Твой результат появится здесь через пару минут игры.":"Nobody here yet. Your result will appear in a couple of minutes of play.","Пока тебя не было, ферма намайнила":"While you were away, the farm mined","Покупай магазины и компании за деньги":"Buy shops and companies with money","Покупай места, ставь видеокарты, прокачивай их и переезжай в помещения побольше.":"Buy slots, place graphics cards, upgrade them and move to bigger premises.","Покупка получена":"Purchase received","Покупки работают только в":"Purchases work only in","Поломка заводов по выработке энергии: тариф":"Power plants broke down: rate","Получено":"Received","Получить код":"Get code","Постоянный бонус:":"Permanent bonus:","Потрачено":"Spent","Починить":"Repair","Пояс астероидов":"Asteroid belt","Предел возможностей":"Limit of possibilities","Предел мира":"Edge of the world","Предприниматель":"Entrepreneur","Приз клана":"Clan prize","Пришелец-хакер":"Alien hacker","Проведи в игре 1 час":"Play for 1 hour","Проведи в игре 3 часа":"Play for 3 hours","Проведи в игре 5 часов":"Play for 5 hours","Провести в игре":"Play for","Прогресс в этой версии будет заменён. Нажми ещё раз, чтобы подтвердить.":"Progress in this version will be replaced. Press again to confirm.","Прогресс сброшен. Начинаем с":"Progress reset. Starting with","Продал на пике":"Sold at the peak","Продано карт":"Cards sold","Продано":"Sold","Продай":"Sell","Продать все":"Sell all","Продать":"Sell","Прокачай карту в первый раз":"Upgrade a card for the first time","Прокачано карт:":"Cards upgraded:","Прокачать все до максимума":"Upgrade all to max","Прокачать карты:":"Upgrade cards:","Прокачать":"Upgrade","Прокачек":"Upgrades","Прокачивать нечего: все карты на максимуме или сломаны.":"Nothing to upgrade: all cards are maxed or broken.","Прокачка до 10 уровня: каждый уровень даёт +35% к хешрейту. Каждое достижение добавляет +2% ко всему хешрейту. Более дорогие локации усиливают карты внутри них.":"Upgrade up to level 10: each level gives +35% hashrate. Each achievement adds +2% to total hashrate. Pricier locations boost the cards inside them.","Пропуск дня":"Day skip","Пропусков дня:":"Day skips:","Пул майнеров на нескольких станциях":"Miner pool across several stations","Пятая жизнь":"Fifth life","Пять монет":"Five coins","Разделы":"Sections","Рано, подожди.":"Too early, wait.","Расходники добавлены.":"Consumables added.","Расходники":"Consumables","Редкая":"Rare","Рейтинг":"Ranking","Рекорд курса":"Rate record","Рекордный баланс":"Record balance","Рекордный хешрейт":"Record hashrate","Ремонт и чистка видеокарт":"Graphics card repair and cleaning","Ржавая":"Rusty","Русский":"Русский","Светлая":"Light","Свободных мест нет.":"No free slots.","Свои чипы на продажу":"Own chips for sale","Свои чипы под твою ферму":"Own chips for your farm","Своя площадка на Луне":"Own site on the Moon","Своя станция для большой фермы":"Own station for a big farm","Своя электростанция: бесплатная энергия, уменьшает счёт":"Own power plant: free energy, lowers the bill","Сдаём мощности в аренду":"Renting out capacity","Сдаём посуточно":"Daily rentals","Сделай 25 прокачек":"Do 25 upgrades","Сегодня":"Today","Сейчас хакеры украдут":"Hackers are about to steal","Секретный подвал":"Secret basement","Семьи снимают на годы":"Families rent for years","Серверная":"Server room","Серверы и поддержка клиентов":"Servers and customer support","Сервисный центр":"Service center","Серия сохранена.":"Streak saved.","Сеть":"Network","Сингулярность":"Singularity","Склад":"Warehouse","Скопировано:":"Copied:","Скопировать ссылку":"Copy link","Следующая попытка через":"Next spin in","Следующий через":"Next in","Сломана от перегрева":"Broken from overheating","Сначала заработай хотя бы":"First earn at least","Сначала поиграй пару минут: тебя ещё нет в таблице.":"Play a couple of minutes first: you're not in the table yet.","Собственная АЭС":"Own nuclear plant","Собственный отдел безопасности":"Own security department","Собственный чип-завод":"Own chip factory","Событие недели:":"Event of the week:","Соверши 10 перерождений":"Do 10 rebirths","Соверши 20 перерождений":"Do 20 rebirths","Соверши 35 перерождений":"Do 35 rebirths","Соверши 5 перерождений":"Do 5 rebirths","Соверши все 50 перерождений":"Do all 50 rebirths","Соверши первое перерождение":"Do your first rebirth","Создать":"Create","Создаём…":"Creating…","Солнечные панели":"Solar panels","Состояние фермы":"Farm status","Сотня":"A hundred","Спасает серию ежедневных наград, если пропустил один день.":"Saves the daily reward streak if you miss a day.","Спасибо за поддержку!":"Thanks for the support!","Списано 3% денег.":"3% of money deducted.","Списано 3% денег:":"3% of money deducted:","Спутниковая связь":"Satellite link","Ссылка скопирована:":"Link copied:","Ссылка:":"Link:","Стабильная аренда":"Stable rent","Стабильный интернет без обрывов":"Stable internet without drops","Стартовый набор":"Starter pack","Старые коды":"Old codes","Статистика":"Statistics","Сто гигахешей":"Hundred gigahashes","Студия":"Studio","Таблица лидеров ещё не подключена к общей базе.":"The leaderboard is not connected to the shared database yet.","Таблица лидеров":"Leaderboard","Таблица недоступна. Проверь интернет и нажми «Обновить».":"Table unavailable. Check your internet and press “Refresh”.","Такое название уже занято.":"That name is already taken.","Тариф":"Rate","Таунхаус":"Townhouse","Твой клан занял":"Your clan took","Твой ник в рейтинге золотой.":"Your name in the ranking is gold.","Твой урон:":"Your damage:","Тебя позвал друг:":"A friend invited you:","Тема:":"Theme:","Терахеш-гигант":"Terahash giant","Термоядерный майнер":"Fusion miner","Термоядерный реактор":"Fusion reactor","Тихо вырабатывают бесплатную энергию":"Quietly generate free energy","Топ кланов":"Top clans","Торговый центр":"Shopping mall","Точно выйти?":"Really leave?","Точно сбросить прогресс?":"Really reset progress?","Ты в клане!":"You're in a clan!","Ты в таблице как":"You're in the table as","Ты вышел из клана.":"You left the clan.","Ты нанёс мало ударов — в этот раз без награды.":"You made too few hits — no reward this time.","Ты уже в клане.":"You're already in a clan.","Тюнинг":"Tuning","Тёмная":"Dark","Убыточные карты":"Unprofitable cards","Удар!":"Hit!","Ударить":"Hit","Удобство и бонусы":"Comfort and bonuses","Улучши охлаждение или выключи часть карт.":"Improve cooling or turn off some cards.","Управляем состоянием всей индустрии":"We run the whole industry","Уровень":"Level","Участников:":"Members:","Учим новичков собирать фермы":"Teaching newbies to build farms","Фабрика":"Factory","Файрвол":"Firewall","Ферма обесточена.":"The farm has no power.","Ферма":"Farm","Фонд «Сатоши":"Satoshi Fund","Фотонный процессор":"Photonic processor","Хакерская атака":"Hacker attack","Хакеры больше не страшны.":"Hackers are no longer scary.","Хакеры ломятся на ферму.":"Hackers are breaking into the farm.","Хакеры пытались взломать ферму, но защита уровня":"Hackers tried to hack the farm, but level","Хакеры украли":"Hackers stole","Хеш-неделя":"Hash week","Хешрейт +2%.":"Hashrate +2%.","Хешрейт и доход бизнеса":"Hashrate and business income","Хешрейт-буст:":"Hashrate boost:","Хешрейт":"Hashrate","Хорошая":"Good","Хорошие новости":"Good news","Час за фермой":"An hour at the farm","Частный остров":"Private island","Челлендж выполнен":"Challenge completed","Челленджи дня":"Daily challenges","Чиним платы и меняем конденсаторы":"Fixing boards and swapping capacitors","Чип тёмной материи":"Dark matter chip","Чистим карты от пыли":"Dusting off cards","Чтобы перенести прогресс в другую версию игры (например, из":"To move progress to another version of the game (for example from","Шифрование кошелька":"Wallet encryption","Электричество дешевле ещё на":"Electricity is cheaper by another","Электричество дороже дохода: ферма работает в минус. Выключи карты и подожди.":"Electricity costs more than income: the farm is losing money. Turn off cards and wait.","Электричество":"Electricity","Элитные виллы":"Elite villas","Энергетик":"Energy drink","Энергия звёзд для твоих майнеров":"Star energy for your miners","Энергия и защита":"Energy and protection","Энергокомпания":"Energy company","Энергия":"Energy","Эпическая":"Epic","Эффекты":"Effects","Язык:":"Language:","Ящер блокчейна":"Blockchain lizard","бизнес принёс":"business earned","бизнесов:":"businesses:","больше не принимаются: получи новый код в обновлённой версии.":"are no longer accepted: get a new code in the updated version.","в настройках":"in settings","в работе":"working","в рейтинге":"in ranking","в сети:":"online:","в Биткоин-ферме! Код клана:":"in Bitcoin Farm! Clan code:","встала на её место.":"took its place.","всё остальное осталось.":"everything else stayed.","вырос на 25%.":"rose by 25%.","даёт":"gives","децлн":"Dc","дёшево":"cheap","дорого":"expensive","есть более новое сохранение от":"there is a newer save from","ещё одна попытка":"one more spin","ждём роста курса":"waiting for the rate to rise","ждёт твоего решения.":"is waiting for your decision.","за 2 минуты). Иначе ферма копит их и ждёт роста.":"in 2 minutes). Otherwise the farm saves them and waits.","за кВт·с":"per kWh·s","за любую покупку":"with any purchase","за неделю":"per week","здесь нажми «Получить код», там вставь код в это же поле и нажми «Загрузить из поля».":"here press “Get code”, there paste the code into the same field and press “Load from field”.","и хешрейт":"and hashrate","к хешрейту всей фермы":"to the whole farm's hashrate","к хешрейту и доходу бизнеса. Забирает только":"to hashrate and business income. Takes only","к хешрейту и доходу бизнеса.":"to hashrate and business income.","к хешрейту.":"to hashrate.","каждую неделю.":"every week.","каждый час, каждый день и каждую неделю":"every hour, every day and every week","карт · чистый доход":"cards · net income","карты могут сломаться":"cards may break","карты, места, локации и бизнесы остаются.":"cards, slots, locations and businesses stay.","квадрлн":"Qd","квинтлн":"Qn","компании":"companies","компания":"company","куплен:":"bought:","куплена:":"bought:","куплено: защита уровня":"bought: protection level","место · заработано":"slot · earned","место на прошлой неделе. Награда:":"place last week. Reward:","минут дохода":"minutes of income","мин":"min","млрд":"B","млн":"M","на 1 час":"for 1 hour","на 30 минут":"for 30 minutes","на старт.":"to start.","на счёте":"in account","на час. Включается сразу после покупки.":"for an hour. Activates right after purchase.","награда:":"reward:","насовсем.":"permanently.","не подключена":"not connected","не удалось прочитать сохранение.":"could not read the save.","не удалось сохранить.":"could not save.","нет питания":"no power","нонлн":"No","нужно 5 для награды)":"5 needed for the reward)","обновится через":"refreshes in","обновятся через":"refresh in","обычный":"regular","октлн":"Oc","оплачен автоматически":"paid automatically","осталось":"left","отключены. Включи их, когда тариф упадёт.":"are off. Turn them on when the rate drops.","открой игру через":"open the game via","отразила атаку.":"repelled the attack.","отремонтирована за":"repaired for","оффлайн на 50% скорости, не дольше 2 часов).":"offline at 50% speed, no longer than 2 hours).","перегрелась. Почини её на ферме или улучши охлаждение.":"overheated. Repair it at the farm or improve cooling.","перерождений пройдены":"rebirths done","перерождений:":"rebirths:","перерождения":"rebirths","по курсу от":"at the rate from","по часу и 3 пропуска дня. Вдвое дешевле, чем по отдельности.":"an hour each and 3 day skips. Half the price of buying separately.","покрывает":"covers","после покупки":"after purchase","после прокачки":"after upgrades","проверяем сохранение…":"checking save…","продажа биткоинов":"bitcoin sales","продана за":"sold for","продастся за":"will sell for","продаются, только когда курс в плюсе":"are sold only when the rate is up","простаивает: убыточна":"idle: unprofitable","раз в день":"once a day","раза эффективнее.":"times more efficient.","свободно":"free","секстлн":"Sx","септлн":"Sp","серия:":"streak:","сохранено в":"saved in","суммарно":"total","счета за электричество":"electricity bills","счёт за электричество":"electricity bill","теперь твоя:":"is now yours:","теперь уровня":"is now level","топ-10, обновляется каждые 30 с":"top 10, refreshes every 30 s","трлн":"T","ты получаешь +5% к хешрейту и доходу бизнеса (до 10 друзей). Другу дарим":"you get +5% hashrate and business income (up to 10 friends). A friend gets","упал на 30%.":"dropped by 30%.","установлена:":"set:","установлено":"set","участников:":"members:","фермы на орбиту":"farms to orbit","час дохода":"hour of income","часа дохода":"hours of income","часов дохода":"hours of income","шт.)":"pcs.)","шт. за":"pcs. for","это половина вложенного. Выбери новую карту.":"that's half of the cost. Pick a new card.","занято":"used","из":"of","максимум":"maximum","друзей:":"friends:","друзья":"friends","достижения":"achievements","доход бизнеса":"business income","доход:":"income:","бонус":"bonus","буста":"boosts","буст":"boost","охлаждение":"cooling","защита":"protection","уровень":"level","хешрейт":"hashrate","мест":"slots","место":"slot","день":"day","дн.":"d","ещё":"more","раз":"times","клан":"clan","без клана":"no clan","закрыто":"locked","выключена":"off","нет":"no","есть:":"has:","на":"on","Пользовательское":"Custom","кВт":"kW","Вт":"W","с каждого":"each","с каждой":"each","к хешрейту":"hashrate","за 2 мин":"in 2 min","за 2 min":"in 2 min","награда":"reward","пропуск дня":"day skip","своя энергия":"own energy","claude.ai в":"claude.ai in","своей энергии.":"own energy.","запаса).":"reserve).","до максимума) за":"to max) for","ч":"h","д":"d","с":"s","в":"in","Оплата TON работает только в Telegram: открой игру через @":"TON payment works only in Telegram: open the game via @","Открываю кошелёк. Переведи":"Opening wallet. Send","комментарий":"comment","не меняй. Покупка появится сама в течение минуты после перевода.":"do not change it. The purchase will appear by itself within a minute after the transfer."};
+  var EN_RE = null, EN_CACHE = {}, EN_OBS = null, CYR = /[А-Яа-яЁё]/;
+  function langGet(){ var v = 'ru'; try{ v = localStorage.getItem('btc-farm-lang') || 'ru'; }catch(e){} return v === 'en' ? 'en' : 'ru'; }
+  function enBuild(){
+    var keys = Object.keys(EN_DICT).sort(function(a, b){ return b.length - a.length; })
+      .map(function(k){ return k.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); });
+    EN_RE = new RegExp('(?<![А-Яа-яЁё])(?:' + keys.join('|') + ')(?![А-Яа-яЁё])', 'g');
+  }
+  function enText(t){
+    if(!CYR.test(t) && t.indexOf(' ') < 0 && t.indexOf(' ') < 0 && !/\d,\d/.test(t)) return t;
+    if(EN_CACHE[t] !== undefined) return EN_CACHE[t];
+    var r = t.replace(EN_RE, function(m){ return EN_DICT[m]; });
+    r = r.replace(/(\d)([\s ]?)ч(?![А-Яа-яЁё])/g, '$1$2h').replace(/(\d)([\s ]?)д(?![А-Яа-яЁё])/g, '$1$2d')
+         .replace(/(\d)([\s ]?)с(?![А-Яа-яЁё])/g, '$1$2s').replace(/\/с(?![А-Яа-яЁё])/g, '/s');
+    r = r.replace(/(\d)[  ](?=\d)/g, '$1,').replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+    if(Object.keys(EN_CACHE).length > 3000) EN_CACHE = {};
+    EN_CACHE[t] = r; return r;
+  }
+  function enNode(n){
+    if(n.nodeType === 3){ var v = n.nodeValue, r = enText(v); if(r !== v) n.nodeValue = r; return; }
+    if(n.nodeType !== 1) return;
+    var tg = n.tagName; if(tg === 'SCRIPT' || tg === 'STYLE') return;
+    ['title', 'aria-label', 'placeholder'].forEach(function(a){ if(n.hasAttribute(a)){ var v = n.getAttribute(a), r = enText(v); if(r !== v) n.setAttribute(a, r); } });
+    for(var c = n.firstChild; c; c = c.nextSibling) enNode(c);
+  }
+  function enStart(){
+    if(!EN_RE) enBuild();
+    document.documentElement.lang = 'en';
+    enNode(document.body);
+    if(EN_OBS) return;
+    EN_OBS = new MutationObserver(function(ms){
+      ms.forEach(function(m){
+        if(m.type === 'characterData') enNode(m.target);
+        else if(m.type === 'attributes') enNode(m.target);
+        else m.addedNodes.forEach(enNode);
+      });
+    });
+    EN_OBS.observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['title', 'aria-label', 'placeholder']});
+  }
+  function langApply(){
+    var v = langGet();
+    document.querySelectorAll('[data-act="lang"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); });
+    if(v === 'en') enStart();
+  }
+  function langSet(v){
+    try{ localStorage.setItem('btc-farm-lang', v); }catch(e){}
+    try{ save(); }catch(e){}
+    location.reload();
+  }
+
+  /* ---------- тема ---------- */
+  function themeApply(v){
+    var r = document.documentElement;
+    if(v === 'light' || v === 'dark') r.setAttribute('data-theme', v); else r.removeAttribute('data-theme');
+    document.querySelectorAll('[data-act="theme"]').forEach(function(b){ b.setAttribute('aria-pressed', String((b.getAttribute('data-v') === v) || (v === 'auto' && b.getAttribute('data-v') === 'auto'))); });
+  }
+  function themeGet(){ var v = 'auto'; try{ v = localStorage.getItem('btc-farm-theme') || 'auto'; }catch(e){} return v; }
+  function themeSet(v){ try{ localStorage.setItem('btc-farm-theme', v); }catch(e){} themeApply(v); }
+
+  /* ---------- save / load ---------- */
+  var blockSave = false;
+  function save(){
+    if(blockSave) return;
+    try{ localStorage.setItem(SAVE_KEY, JSON.stringify({s:state, at:Date.now()})); }catch(e){}
+  }
+  function normCard(c){
+    if(!(c && TIERS[c.t])) return null;
+    var T = TIERS[c.t], l = Math.min(MAXL, Math.max(0, c.l|0)), cap = T.cost, i;
+    for(i = 0; i < l; i++) cap += Math.round(T.cost * 0.375 * Math.pow(1.45, i));
+    var inv = Number.isFinite(+c.inv) && +c.inv > 0 ? Math.min(+c.inv, cap) : T.cost;
+    return {t:c.t, l:l, inv:inv, br:c.br ? 1 : 0, off:c.off ? 1 : 0};
+  }
+  function load(rawIn){
+    var raw = rawIn || null;
+    if(!raw){ try{ raw = localStorage.getItem(SAVE_KEY); }catch(e){} }
+    if(!raw) return null;
+    try{
+      var o = JSON.parse(raw), s = o.s;
+      if(!s || typeof s.usd !== 'number' || !Number.isFinite(s.usd) || s.usd < 0) return null;
+      if(!Array.isArray(s.locs)){ s.locs = [Array.isArray(s.slots) ? s.slots : [null,null]]; }
+      delete s.slots;
+      s.locs = s.locs.slice(0, LOCS.length).map(function(arr, li){
+        var a = (Array.isArray(arr) ? arr : []).slice(0, LOCS[li].max).map(normCard);
+        while(a.length < 2) a.push(null);
+        return a;
+      });
+      if(!s.locs.length) s.locs = [[null,null]];
+      s.cur = Math.min(Math.max(s.cur|0, 0), s.locs.length - 1);
+      s.btc = (Number.isFinite(+s.btc) && +s.btc > 0) ? +s.btc : 0;
+      s.price = (Number.isFinite(+s.price) && +s.price > 0) ? +s.price : BASE_PRICE;
+      s.mined = (Number.isFinite(+s.mined) && +s.mined > 0) ? +s.mined : 0;
+      s.hist = Array.isArray(s.hist) ? s.hist.filter(function(x){ return typeof x === 'number'; }) : [];
+      s.auto = !!s.auto;
+      var st = Object.assign(freshStats(), s.st || {});
+      st.tiers = TIERS.map(function(_, i){ return (s.st && s.st.tiers && s.st.tiers[i]) ? 1 : 0; });
+      st.ihist = Array.isArray(st.ihist) ? st.ihist.filter(function(x){ return typeof x === 'number'; }).slice(-60) : [];
+      s.locs.forEach(function(a){ a.forEach(function(c){ if(c) st.tiers[c.t] = 1; }); });
+      var fst = freshStats();
+      Object.keys(fst).forEach(function(k){
+        if(typeof fst[k] === 'number') st[k] = (Number.isFinite(+st[k]) && +st[k] >= 0) ? +st[k] : fst[k];
+      });
+      s.st = st;
+      var ach0 = (s.ach && typeof s.ach === 'object') ? s.ach : {};
+      s.ach = {};
+      ACH.forEach(function(a){ if(ach0[a.id]) s.ach[a.id] = +ach0[a.id] || 1; });
+      s.reb = Math.min(REB.length, Math.max(0, s.reb | 0));
+      var sb = s.biz || {};
+      s.biz = {
+        counts: BIZ.map(function(_, i){ return Math.min(BIZ[i].max, Math.max(0, (sb.counts && sb.counts[i]) | 0)); }),
+        perks: PERKS.map(function(_, i){ return (sb.perks && sb.perks[i]) ? 1 : 0; })
+      };
+      s.cool = s.locs.map(function(_, i){ return Math.min(COOL_MAX, Math.max(0, (s.cool && s.cool[i]) | 0)); });
+      s.ev = null; s.evNext = 240;
+      s.q = normQ(s.q);
+      var sd = s.daily || {};
+      s.daily = {day:String(sd.day || ''), streak:Math.max(0, sd.streak | 0)};
+      s.gen = PLANTS.map(function(P, i){ return Math.min(P.max, Math.max(0, (s.gen && s.gen[i]) | 0)); });
+      s.sec = Math.min(SEC.length, Math.max(0, s.sec | 0));
+      s.ep = Math.min(EP_MAX, Math.max(EP_MIN, +s.ep || EP_BASE));
+      s.etax = Math.min(2, Math.max(0.6, +s.etax || 1));
+      s.pe = null; s.ehist = [];
+      s.smart = s.smart === undefined ? true : !!s.smart;
+      s.re = REAL.map(function(R, i){ return Math.min(R.max, Math.max(0, (Array.isArray(s.re) && s.re[i]) | 0)); });
+      var sw = s.wh || {};
+      s.wh = {day:String(sw.day || ''), extra:Math.min(20, Math.max(0, sw.extra | 0))};
+      s.chl = normChl(s.chl);
+      var sdn = s.don || {};
+      s.don = {boost:Math.min(36000, Math.max(0, +sdn.boost || 0)), skip:Math.min(50, Math.max(0, sdn.skip | 0))};
+      return {s:s, at:o.at};
+    }catch(e){ return null; }
+  }
+
+  /* ---------- price & mining ---------- */
+  function stepPrice(dt){
+    var d = Math.min(dt, 60);
+    var vol = 0.006 * Math.sqrt(d);
+    var drift = Math.log(BASE_PRICE / state.price) * 0.0008 * d;
+    state.price = Math.min(150000, Math.max(15000, state.price * Math.exp((Math.random() - 0.5) * 8 * vol + drift)));
+  }
+  function inPlus(){
+    var ref = state.hist.length ? state.hist[0] : state.price;
+    return state.price >= ref;
+  }
+  function doSell(){
+    var v = state.btc * state.price * moneyMult() * (evId() === 'gold' ? 1.5 : 1);
+    state.usd += v;
+    state.st.earned += v; state.st.btcSold += state.btc;
+    state.st.bestSale = Math.max(state.st.bestSale, state.price);
+    state.btc = 0;
+    return v;
+  }
+  function step(dt){
+    var st = state.st, c = calc(), h = c.hash;
+    var gain = c.rate * dt;
+    state.btc += gain; state.mined += gain;
+    var bi = bizIncome();
+    state.usd += bi * dt; st.bizEarned += bi * dt;
+    if(c.bill > 0) settle(c.bill * dt);
+    stepPrice(dt); stepTariff(dt);
+    if(dt <= 5){
+      st.play += dt; evTick(dt); heatTick(dt);
+      qAcc += dt; if(qAcc >= 20){ qAcc = 0; if(ensureQuests()) renderQuests(); }
+      eAcc += dt; if(eAcc >= 5){ eAcc = 0; state.ehist.push(tariff()); if(state.ehist.length > 12) state.ehist.shift(); }
+    }
+    st.peakHash = Math.max(st.peakHash, h);
+    st.peakUsd = Math.max(st.peakUsd, state.usd);
+    st.peakPrice = Math.max(st.peakPrice, state.price);
+    histAcc += dt;
+    if(histAcc >= 2){ state.hist.push(state.price); if(state.hist.length > 60) state.hist.shift(); histAcc = 0; }
+    ihistAcc += dt;
+    if(ihistAcc >= 5){ st.ihist.push(c.net + bi); if(st.ihist.length > 60) st.ihist.shift(); ihistAcc = 0; }
+    if(state.auto && state.btc > 0 && inPlus()) doSell();
+  }
+  function seedHistory(){
+    if(state.hist.length >= 30) return;
+    state.hist = [];
+    for(var i = 0; i < 40; i++){ stepPrice(2); state.hist.push(state.price); }
+  }
+
+  /* ---------- achievements ---------- */
+  function anyCard(f){ return state.locs.some(function(a){ return a.some(function(c){ return c && f(c); }); }); }
+  var ACH = [
+    {id:'card1',  n:'Первая карта',        d:'Купи первую видеокарту', p:function(){ return [state.st.bought, 1]; }, f:'n'},
+    {id:'up1',    n:'Тюнинг',              d:'Прокачай карту в первый раз', p:function(){ return [state.st.upgrades, 1]; }, f:'n'},
+    {id:'up25',   n:'Мастер разгона',      d:'Сделай 25 прокачек', p:function(){ return [state.st.upgrades, 25]; }, f:'n'},
+    {id:'lvl10',  n:'Предел возможностей', d:'Доведи любую карту до 10 уровня', c:function(){ return anyCard(function(c){ return c.l >= MAXL; }); }},
+    {id:'mine1',  n:'Первые сатоши',       d:'Намайни 0,001 BTC', p:function(){ return [state.mined, 0.001]; }, f:'btc'},
+    {id:'mine2',  n:'Десятая доля',        d:'Намайни 0,1 BTC', p:function(){ return [state.mined, 0.1]; }, f:'btc'},
+    {id:'mine3',  n:'Пять монет',          d:'Намайни 5 BTC', p:function(){ return [state.mined, 5]; }, f:'btc'},
+    {id:'mine4',  n:'Сотня',               d:'Намайни 100 BTC', p:function(){ return [state.mined, 100]; }, f:'btc'},
+    {id:'mine5',  n:'Биткоиновый кит',     d:'Намайни 10 000 BTC суммарно', p:function(){ return [state.mined, 1e4]; }, f:'btc'},
+    {id:'usd1',   n:'Первая десятка тысяч', d:'Накопи $10 000 на счёте', p:function(){ return [state.st.peakUsd, 1e4]; }, f:'usd'},
+    {id:'usd2',   n:'Миллионер',           d:'Накопи $1 000 000', p:function(){ return [state.st.peakUsd, 1e6]; }, f:'usd'},
+    {id:'usd3',   n:'Магнат',              d:'Накопи $100 млн', p:function(){ return [state.st.peakUsd, 1e8]; }, f:'usd'},
+    {id:'hash1',  n:'Гигахеш',             d:'Достигни хешрейта 1 GH/s', p:function(){ return [state.st.peakHash, 1000]; }, f:'hash'},
+    {id:'hash2',  n:'Десять гигахешей',    d:'Достигни хешрейта 10 GH/s', p:function(){ return [state.st.peakHash, 10000]; }, f:'hash'},
+    {id:'hash3',  n:'Сто гигахешей',       d:'Достигни хешрейта 100 GH/s', p:function(){ return [state.st.peakHash, 100000]; }, f:'hash'},
+    {id:'hash4',  n:'Терахеш-гигант',      d:'Достигни хешрейта 2 TH/s', p:function(){ return [state.st.peakHash, 2e6]; }, f:'hash'},
+    {id:'hash5',  n:'Империя хешрейта', d:'Достигни хешрейта 10 TH/s', p:function(){ return [state.st.peakHash, 1e7]; }, f:'hash'},
+    {id:'hash6',  n:'Предел мира', d:'Достигни хешрейта 25 TH/s', p:function(){ return [state.st.peakHash, 2.5e7]; }, f:'hash'},
+    {id:'full',   n:'Аншлаг',              d:'Заполни все места в локации до максимума', c:function(){
+      return state.locs.some(function(a, i){ return a.length >= LOCS[i].max && a.every(Boolean); }); }},
+    {id:'coll',   n:'Коллекционер',        d:'Владей хотя бы раз каждой ступенью видеокарт', p:function(){
+      return [state.st.tiers.reduce(function(a, b){ return a + b; }, 0), TIERS.length]; }, f:'n'},
+    {id:'loc1',   n:'Переезд на склад',    d:'Открой локацию «Склад»', c:function(){ return state.locs.length >= 2; }},
+    {id:'loc2',   n:'Серверная',           d:'Открой локацию «Дата-центр»', c:function(){ return state.locs.length >= 3; }},
+    {id:'loc3',   n:'Выше облаков',        d:'Открой «Орбитальную станцию»', c:function(){ return state.locs.length >= 4; }},
+    {id:'loc4',   n:'Один маленький шаг',  d:'Открой «Лунную базу»', c:function(){ return state.locs.length >= 5; }},
+    {id:'high',   n:'Продал на пике',      d:'Продай BTC по курсу от $80 000', p:function(){ return [state.st.bestSale, 80000]; }, f:'usd'},
+    {id:'auto',   n:'Автоматизация',       d:'Включи автопродажу', c:function(){ return state.st.autoUsed; }},
+    {id:'reb1',  n:'Второе рождение',     d:'Соверши первое перерождение', p:function(){ return [state.reb, 1]; }, f:'n'},
+    {id:'reb5',  n:'Пятая жизнь',         d:'Соверши 5 перерождений', p:function(){ return [state.reb, 5]; }, f:'n'},
+    {id:'reb10', n:'Десятая жизнь',       d:'Соверши 10 перерождений', p:function(){ return [state.reb, 10]; }, f:'n'},
+    {id:'reb20', n:'Бессмертный майнер',  d:'Соверши 20 перерождений', p:function(){ return [state.reb, 20]; }, f:'n'},
+    {id:'reb35', n:'Легенда фермы',       d:'Соверши 35 перерождений', p:function(){ return [state.reb, 35]; }, f:'n'},
+    {id:'reb50', n:'Вечный майнер',       d:'Соверши все 50 перерождений', p:function(){ return [state.reb, 50]; }, f:'n'},
+    {id:'biz1',  n:'Предприниматель',     d:'Купи свой первый бизнес', p:function(){ return [bizCount(), 1]; }, f:'n'},
+    {id:'biz2',  n:'Сеть',                d:'Владей 25 бизнесами одновременно', p:function(){ return [bizCount(), 25]; }, f:'n'},
+    {id:'biz3',  n:'Всего понемногу',     d:'Открой бизнес каждого вида', p:function(){
+      return [state.biz.counts.filter(function(c){ return c > 0; }).length, BIZ.length]; }, f:'n'},
+    {id:'perk',  n:'Нужные связи',        d:'Купи все компании-партнёры', p:function(){
+      return [state.biz.perks.reduce(function(a, b){ return a + b; }, 0), PERKS.length]; }, f:'n'},
+    {id:'elec1', n:'Энергетик',           d:'Оплати электричества на $10 000', p:function(){ return [state.st.elec, 1e4]; }, f:'usd'},
+    {id:'play',   n:'Час за фермой',       d:'Проведи в игре 1 час', p:function(){ return [state.st.play, 3600]; }, f:'time'},
+    {id:'play3', n:'Ночная смена',        d:'Проведи в игре 3 часа', p:function(){ return [state.st.play, 10800]; }, f:'time'},
+    {id:'play5', n:'Ветеран фермы',       d:'Проведи в игре 5 часов', p:function(){ return [state.st.play, 18000]; }, f:'time'}
+  ];
+  function achDone(a){
+    if(a.p){ var v = a.p(); return v[0] >= v[1]; }
+    return a.c();
+  }
+  function checkAch(){
+    var fresh = [];
+    ACH.forEach(function(a){
+      if(!state.ach[a.id] && achDone(a)){ state.ach[a.id] = Date.now(); fresh.push(a); }
+    });
+    if(!fresh.length) return;
+    fresh.forEach(function(a){ toast('Достижение: ' + a.n, a.d + '. Хешрейт +2%.'); });
+    renderAch(); renderFarm(); save();
+  }
+  function renderAch(){
+    var h = '';
+    ACH.forEach(function(a){
+      var done = !!state.ach[a.id];
+      h += '<div class="ach' + (done ? ' done' : '') + '" data-ach="' + a.id + '"><div class="an">' + a.n + '</div><div class="ad">' + a.d + '</div>';
+      if(!done && a.p) h += '<div class="bar"><i></i></div><div class="pv"></div>';
+      h += '</div>';
+    });
+    $('ach').innerHTML = h;
+    var n = Object.keys(state.ach).length;
+    $('achinfo').textContent = n + ' из ' + ACH.length + ' · бонус +' + (n * 2) + '% к хешрейту';
+    updateAch();
+  }
+  function updateAch(){
+    ACH.forEach(function(a){
+      if(state.ach[a.id] || !a.p) return;
+      var el = document.querySelector('[data-ach="' + a.id + '"]'); if(!el) return;
+      var v = a.p(), cur = Math.min(v[0], v[1]);
+      el.querySelector('.bar i').style.width = (cur / v[1] * 100).toFixed(1) + '%';
+      el.querySelector('.pv').textContent = FM[a.f](cur) + ' / ' + FM[a.f](v[1]);
+    });
+  }
+
+  /* ---------- statistics ---------- */
+  var STAT_ROWS = [
+    ['s_play', 'Время в игре'], ['s_mined', 'Намайнено всего'], ['s_earned', 'Заработано на продаже BTC'],
+    ['s_biz', 'Доход бизнеса'], ['s_spent', 'Потрачено'], ['s_bought', 'Куплено карт'], ['s_up', 'Прокачек'], ['s_sold', 'Продано карт'],
+    ['s_btcsold', 'Продано BTC'], ['s_elec', 'Оплачено электричества'], ['s_peakhash', 'Рекордный хешрейт'], ['s_peakusd', 'Рекордный баланс'],
+    ['s_peakprice', 'Рекорд курса'], ['s_bestsale', 'Лучшая цена продажи']
+  ];
+  function renderStats(){
+    var h = '';
+    STAT_ROWS.forEach(function(r){ h += '<div class="stat"><div class="l">' + r[1] + '</div><div class="v" id="' + r[0] + '">—</div></div>'; });
+    h += '<div class="chart"><div class="cap">Доход в долларах за секунду, последние 5 минут</div>' +
+         '<svg class="spark" id="spark2" viewBox="0 0 200 56" preserveAspectRatio="none" aria-label="График дохода"></svg></div>';
+    $('stats').innerHTML = h;
+  }
+  function updateStats(){
+    var s = state.st;
+    if(!$('s_play')) return;
+    $('s_play').textContent = timeF(s.play);
+    $('s_mined').textContent = btcShort(state.mined) + ' BTC';
+    $('s_earned').textContent = usd(s.earned);
+    $('s_biz').textContent = usd(s.bizEarned);
+    $('s_spent').textContent = usd(s.spent);
+    $('s_bought').textContent = numF(s.bought);
+    $('s_up').textContent = numF(s.upgrades);
+    $('s_sold').textContent = numF(s.cardsSold);
+    $('s_btcsold').textContent = btcShort(s.btcSold) + ' BTC';
+    $('s_elec').textContent = usd(s.elec);
+    $('s_peakhash').textContent = hashF(s.peakHash);
+    $('s_peakusd').textContent = usd(s.peakUsd);
+    $('s_peakprice').textContent = usd(s.peakPrice);
+    $('s_bestsale').textContent = s.bestSale ? usd(s.bestSale) : '—';
+    drawLine('spark2', s.ihist, null, true);
+  }
+
+  /* ---------- electricity, heat, events ---------- */
+  function evHash(){ var e = state.ev; return e ? (e.id === 'boom' ? 1.5 : e.id === 'blackout' ? 0 : 1) : 1; }
+  function cardKw(c){ return PW[c.t] * (1 + 0.1 * c.l); }
+  function tariff(){ return state.ep * state.etax * (state.pe ? state.pe.m : 1) * (state.biz.perks[0] ? 0.7 : 1) * (state.biz.perks[5] ? 0.8 : 1); }
+  function stepTariff(dt){
+    var d = Math.min(dt, 60);
+    state.ep = Math.min(EP_MAX, Math.max(EP_MIN, state.ep * Math.exp((Math.random() - 0.5) * 0.03 * Math.sqrt(d) + Math.log(EP_BASE / state.ep) * 0.002 * d)));
+  }
+  function coolLvl(li){ return state.cool[li] | 0; }
+  function coolPerSlot(l){ return 0.4 + 0.2 * Math.min(l, 8) + 1.0 * Math.min(8, Math.max(0, l - 8)) + 2.5 * Math.max(0, l - 16); }
+  function locCap(li){ return state.locs[li].length * coolPerSlot(coolLvl(li)) * (state.biz.perks[1] ? 1.3 : 1); }
+  function locHeat(li){
+    var s = 0;
+    state.locs[li].forEach(function(c){ if(c && !c.br && !c.off) s += cardKw(c); });
+    return s;
+  }
+  function locThr(li){ var h = locHeat(li), cap = locCap(li); return h > cap ? cap / h : 1; }
+  function coolCost(li){ var l = coolLvl(li); return Math.round(COOL_BASE[li] * Math.pow(1.8, Math.min(l, 8)) * Math.pow(1.5, Math.min(8, Math.max(0, l - 8))) * Math.pow(1.15, Math.max(0, l - 16))); }
+  function repairCost(c){ return Math.round(c.inv * 0.2); }
+  function cardGross(c, li, thr){ return effHash(c, li) * K * thr * evHash(); }
+  function genKw(){ var k = 0; PLANTS.forEach(function(P, i){ k += state.gen[i] * P.kw; }); return k; }
+  function onKw(){
+    var k = 0;
+    state.locs.forEach(function(a){ a.forEach(function(c){ if(c && !c.br && !c.off) k += cardKw(c); }); });
+    return k;
+  }
+  function cover(){ var k = onKw(), g = genKw(); return k > 0 ? Math.min(1, g / k) : (g > 0 ? 1 : 0); }
+  function cardBill(c){ return cardKw(c) * tariff() * (1 - cover()); }
+  function cardNet(c, li, thr){ return cardGross(c, li, thr) * state.price - cardBill(c); }
+  function cardMode(c, li, thr){
+    if(c.br) return 'broken';
+    if(c.off) return 'off';
+    if(evHash() === 0) return 'dark';
+    if(state.smart && cardNet(c, li, thr) <= 0) return 'idle';
+    return 'run';
+  }
+  function calc(){
+    var r = {rate:0, hash:0, bill:0, kw:0, net:0, run:0, total:0};
+    state.locs.forEach(function(slots, li){
+      var thr = locThr(li);
+      slots.forEach(function(c){
+        if(!c) return;
+        r.total++;
+        if(cardMode(c, li, thr) !== 'run') return;
+        r.run++;
+        r.rate += cardGross(c, li, thr);
+        r.hash += effHash(c, li) * thr * evHash();
+        r.kw += cardKw(c);
+        r.bill += cardBill(c);
+      });
+    });
+    if(evId() === 'power') r.bill *= 0.6;
+    r.net = r.rate * state.price - r.bill;
+    return r;
+  }
+  /* автоматическая оплата счёта: сначала с денег, потом с биткоинов */
+  function settle(x){
+    var st = state.st, have = state.usd + state.btc * state.price;
+    if(have >= x){
+      if(state.usd >= x) state.usd -= x;
+      else { state.btc -= (x - state.usd) / state.price; state.usd = 0; if(state.btc < 0) state.btc = 0; }
+      st.elec += x;
+      return true;
+    }
+    st.elec += have; state.usd = 0; state.btc = 0;
+    var n = 0;
+    state.locs.forEach(function(slots, li){
+      var thr = locThr(li);
+      slots.forEach(function(c){ if(c && !c.br && !c.off && cardNet(c, li, thr) <= 0){ c.off = 1; n++; } });
+    });
+    if(n){
+      toast('Нечем платить за электричество', 'Убыточные карты (' + n + ') отключены. Включи их, когда тариф упадёт.');
+      renderFarm();
+    }
+    return false;
+  }
+  function heatTick(dt){
+    state.locs.forEach(function(slots, li){
+      var cap = locCap(li), heat = locHeat(li);
+      if(!(cap > 0) || heat / cap <= 1.2) return;
+      var p = Math.min(0.02, 0.004 * (heat / cap - 1.2)) * dt;
+      slots.forEach(function(c){
+        if(c && !c.br && !c.off && Math.random() < p){
+          c.br = 1;
+          toast('Карта сломалась', TIERS[c.t].name + ' перегрелась. Почини её на ферме или улучши охлаждение.');
+          if(li === state.cur) renderFarm();
+        }
+      });
+    });
+  }
+  function renderHeat(){
+    var el = $('heat'); if(!el) return;
+    el.innerHTML = '<div class="heatrow"><span id="heatinfo"></span><button data-act="cool" id="coolbtn"></button></div>' +
+      '<div class="heatbar"><i id="heatfill"></i></div><div class="heatwarn" id="heatwarn"></div>';
+    updateHeat();
+  }
+  function updateHeat(){
+    var f = $('heatfill'); if(!f) return;
+    var li = state.cur, heat = locHeat(li), cap = locCap(li), ratio = cap > 0 ? heat / cap : 0, lv = coolLvl(li), b = $('coolbtn');
+    setText($('heatinfo'), 'Нагрев ' + kwF(heat) + ' из ' + kwF(cap) + ' · охлаждение ' + lv + ' / ' + COOL_MAX);
+    f.style.width = Math.min(100, ratio * 100).toFixed(0) + '%';
+    var cls = ratio > 1.2 ? 'hot2' : ratio > 1 ? 'hot' : '';
+    if(f.className !== cls) f.className = cls;
+    setText($('heatwarn'), ratio > 1 ? 'Перегрев: хешрейт снижен до ' + Math.round(100 / ratio) + '%' + (ratio > 1.2 ? ', карты могут сломаться' : '') + '. Улучши охлаждение или выключи часть карт.' : '');
+    if(lv < COOL_MAX){
+      setText(b, 'Охлаждение ' + usd(coolCost(li)));
+      b.setAttribute('data-need', coolCost(li)); b.disabled = state.usd < coolCost(li);
+    } else {
+      setText(b, 'Охлаждение: максимум'); b.removeAttribute('data-need'); b.disabled = true;
+    }
+  }
+  function sgn(v){ return (v >= 0 ? '+' : '−') + usd(Math.abs(v)); }
+  function renderElec(){
+    var el = $('elec'); if(!el) return;
+    el.innerHTML = '<div class="heatrow"><span id="elecinfo"></span><div class="actions"><button data-act="alloff">Выключить все</button><button data-act="allon">Включить все</button></div></div>' +
+      '<label class="smart"><input type="checkbox" id="smart"> Авто-отключать убыточные карты (когда электричество дороже дохода)</label>' +
+      '<div class="heatwarn" id="elecwarn"></div>';
+    $('smart').checked = !!state.smart;
+    $('smart').addEventListener('change', function(e){ state.smart = e.target.checked; updateDynamic(); save(); });
+    updateElec();
+  }
+  function updateElec(){
+    if(!$('elecinfo')) return;
+    var t = tariff(), h = state.ehist, tr = '', lvl = t <= 7.8 ? 'дёшево' : t >= 14.7 ? 'дорого' : 'обычный';
+    if(h.length > 2){ var d = t / h[0] - 1; tr = d > 0.03 ? ' ▲' : d < -0.03 ? ' ▼' : ' ▬'; }
+    var cc = calc();
+    setText($('elecinfo'), 'Тариф $' + t.toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' за кВт·с' + tr + ' (' + lvl + ') · в работе ' + cc.run + ' из ' + cc.total + ' карт · чистый доход ' + sgn(cc.net) + '/с' + (genKw() > 0 ? ' · своя энергия ' + kwF(genKw()) + ' (покрывает ' + Math.round(cover() * 100) + '%)' : ''));
+    setText($('elecwarn'), cc.run === 0 && cc.total > 0 ? 'Все карты стоят. Включи их или подожди, пока электричество подешевеет.' : cc.net < 0 && cc.run > 0 ? 'Электричество дороже дохода: ферма работает в минус. Выключи карты и подожди.' : '');
+  }
+  function updateCards(){
+    var slots = curSlots(), thr = locThr(state.cur);
+    document.querySelectorAll('[data-pw]').forEach(function(el){
+      var c = slots[+el.getAttribute('data-pw')]; if(!c) return;
+      var kw = (cardKw(c) * 1000).toLocaleString('ru-RU', {maximumFractionDigits:0}) + ' Вт', t, cls = 'pw', m = cardMode(c, state.cur, thr);
+      if(m === 'broken'){ t = 'Сломана от перегрева'; cls = 'pw bad'; }
+      else if(m === 'off') t = kw + ' · выключена';
+      else if(m === 'dark'){ t = kw + ' · нет питания'; cls = 'pw bad'; }
+      else if(m === 'idle'){ t = kw + ' · простаивает: убыточна'; cls = 'pw bad'; }
+      else { var n = cardNet(c, state.cur, thr); t = kw + ' · ' + sgn(n) + '/с'; if(n < 0) cls = 'pw bad'; }
+      setText(el, t);
+      if(el.className !== cls) el.className = cls;
+    });
+  }
+  function evTick(dt){
+    if(state.ev){ state.ev.left -= dt; if(state.ev.left <= 0) state.ev = null; }
+    if(state.pe){ state.pe.left -= dt; if(state.pe.left <= 0) state.pe = null; }
+    evRender();
+    state.evNext -= dt;
+    if(state.evNext <= 0){
+      state.evNext = 150 + Math.random() * 210;
+      if(state.st.bought > 0 && state.st.play > 300) fireEvent();
+    }
+  }
+  function fireEvent(){
+    var tries, ev = null;
+    for(tries = 0; tries < 8 && !ev; tries++){
+      var tot = 0, i; EVENTS.forEach(function(e){ tot += e.w; });
+      var x = Math.random() * tot, cand = EVENTS[0];
+      for(i = 0; i < EVENTS.length; i++){ x -= EVENTS[i].w; if(x <= 0){ cand = EVENTS[i]; break; } }
+      if(cand.id === 'hack' && state.btc * state.price < 200) continue;
+      if(cand.dur && cand.k === 'e' && state.ev) continue;
+      if(cand.dur && cand.k === 'p' && state.pe) continue;
+      ev = cand;
+    }
+    if(!ev) return;
+    var text = ev.d;
+    if(ev.id === 'up') state.price = Math.min(150000, state.price * 1.25);
+    else if(ev.id === 'crash') state.price = Math.max(15000, state.price * 0.7);
+    else if(ev.id === 'tax'){ var t = Math.floor(state.usd * 0.03); state.usd -= t; text = 'Списано 3% денег: ' + usd(t) + '.'; }
+    else if(ev.id === 'find'){ var f = Math.max(1e-5, calc().rate * 180); state.btc += f; state.mined += f; text = 'Нашёл забытый кошелёк: +' + btcF(f) + ' BTC.'; }
+    else if(ev.id === 'hack'){
+      var share = 0.25 * (1 - 0.2 * state.sec);
+      if(share <= 0.0001) text = 'Хакеры пытались взломать ферму, но защита уровня ' + SEC.length + ' отразила атаку.';
+      else { var stolen = state.btc * share; state.btc -= stolen; text = 'Хакеры украли ' + btcF(stolen) + ' BTC (' + Math.round(share * 100) + '% запаса).' + (state.sec ? ' Защита спасла часть.' : ' Купи защиту, чтобы такого не было.'); }
+    }
+    else if(ev.id === 'etup') state.etax = Math.min(2, state.etax * 1.3);
+    else if(ev.id === 'etdown') state.etax = Math.max(0.6, state.etax * 0.75);
+    if(ev.dur){
+      var o = {id:ev.id, left:ev.dur, t:ev.t, d:ev.d, m:ev.m};
+      if(ev.k === 'p') state.pe = o; else state.ev = o;
+    }
+    toast(ev.t, text);
+    evRender(); updateElec();
+  }
+  function evRender(){
+    var el = $('evbar'); if(!el) return;
+    var parts = [];
+    [state.ev, state.pe].forEach(function(e){ if(e) parts.push(e.t + ': ' + e.d + ' Осталось ' + Math.ceil(e.left) + ' с.'); });
+    if(!parts.length){ if(!el.hidden) el.hidden = true; return; }
+    el.hidden = false;
+    setText(el, parts.join(' · '));
+  }
+  function actCool(){
+    var li = state.cur;
+    if(coolLvl(li) >= COOL_MAX) return;
+    var cost = coolCost(li);
+    if(state.usd < cost){ say('Не хватает денег на охлаждение.', true); return; }
+    state.usd -= cost; state.st.spent += cost; state.cool[li] = coolLvl(li) + 1;
+    say('Охлаждение «' + LOCS[li].name + '»: уровень ' + state.cool[li] + ' из ' + COOL_MAX + '.');
+    renderHeat(); updateDynamic(); save();
+  }
+  function actRepair(i){
+    var c = curSlots()[i]; if(!c || !c.br) return;
+    var cost = repairCost(c);
+    if(state.usd < cost){ say('Не хватает денег на ремонт.', true); return; }
+    state.usd -= cost; state.st.spent += cost; c.br = 0;
+    say(TIERS[c.t].name + ' отремонтирована за ' + usd(cost) + '.');
+    renderFarm(); save();
+  }
+  function actToggle(i){
+    var c = curSlots()[i]; if(!c || c.br) return;
+    c.off = c.off ? 0 : 1;
+    renderFarm(); updateDynamic(); save();
+  }
+  function actAll(on){
+    state.locs.forEach(function(a){ a.forEach(function(c){ if(c && !c.br) c.off = on ? 0 : 1; }); });
+    say(on ? 'Все видеокарты включены.' : 'Все видеокарты выключены: электричество не тратится.');
+    renderFarm(); updateDynamic(); save();
+  }
+
+  /* ---------- quests ---------- */
+  var QT = {
+    mine:    {m:function(){ return state.mined; },                          t:function(v){ return 'Намайнить ' + btcShort(v) + ' BTC'; }, f:'btc'},
+    earn:    {m:function(){ return state.st.earned + state.st.bizEarned; }, t:function(v){ return 'Заработать ' + usd(v); }, f:'usd'},
+    play:    {m:function(){ return state.st.play; },                        t:function(v){ return 'Провести в игре ' + timeF(v); }, f:'time'},
+    sellbtc: {m:function(){ return state.st.btcSold; },                     t:function(v){ return 'Продать ' + btcShort(v) + ' BTC'; }, f:'btc'},
+    elec:    {m:function(){ return state.st.elec; },                        t:function(v){ return 'Оплатить электричества на ' + usd(v); }, f:'usd'},
+    biz:     {m:function(){ return state.st.bizEarned; },                   t:function(v){ return 'Заработать бизнесом ' + usd(v); }, f:'usd'}
+  };
+  var QG = [['h', 'Каждый час', 0.35, 2], ['d', 'Сегодня', 1, 3], ['w', 'Неделя', 8, 2]];
+  function normQ(q){
+    if(!q || typeof q !== 'object') return null;
+    function nl(a){
+      return (Array.isArray(a) ? a : []).filter(function(x){
+        return x && QT[x.type] && isFinite(+x.target) && +x.target > 0 && isFinite(+x.base) && isFinite(+x.reward);
+      }).map(function(x){ return {type:x.type, target:+x.target, base:+x.base, reward:Math.max(0, +x.reward), done:!!x.done}; });
+    }
+    return {hour:String(q.hour || ''), day:String(q.day || ''), week:String(q.week || ''), h:nl(q.h), d:nl(q.d), w:nl(q.w)};
+  }
+  function dayKey(d){ return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function hourKey(){ var d = new Date(); return dayKey(d) + '-' + d.getHours(); }
+  function weekKey(){ var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); }
+  function makeQuest(type, mul){
+    var c = calc(), r = Math.max(0, c.net) + bizIncome(), target;
+    if(type === 'mine') target = Math.max(0.0005, c.rate * 900) * mul;
+    else if(type === 'earn') target = Math.max(50, r * 900) * mul;
+    else if(type === 'play') target = 1200 * mul;
+    else if(type === 'sellbtc') target = Math.max(0.0005, c.rate * 600) * mul;
+    else if(type === 'elec') target = Math.max(5, c.bill * 900) * mul;
+    else target = Math.max(50, bizIncome() * 600) * mul;
+    return {type:type, target:target, base:QT[type].m(), reward:Math.max(25 * mul, Math.round(r * 600 * mul)), done:false};
+  }
+  function pickTypes(n){
+    var pool = ['mine', 'earn', 'play', 'sellbtc'], out = [];
+    if(bizCount() > 0) pool.push('biz');
+    if(calc().bill > 0) pool.push('elec');
+    while(out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  }
+  function ensureQuests(){
+    var keys = {hour:hourKey(), day:dayKey(new Date()), week:weekKey()}, kn = {h:'hour', d:'day', w:'week'}, ch = false;
+    if(!state.q) state.q = {hour:'', day:'', week:'', h:[], d:[], w:[]};
+    var q = state.q;
+    QG.forEach(function(g){
+      var k = kn[g[0]];
+      if(q[k] !== keys[k] || !q[g[0]].length){ q[k] = keys[k]; q[g[0]] = pickTypes(g[3]).map(function(t){ return makeQuest(t, g[2]); }); ch = true; }
+    });
+    return ch;
+  }
+  function qProg(x){ return Math.max(0, QT[x.type].m() - x.base); }
+  function renderQuests(){
+    if(!state.q || !$('qlist')) return;
+    var h = '';
+    QG.forEach(function(g){
+      h += '<div class="subhead">' + g[1] + ' <span id="qt_' + g[0] + '" style="text-transform:none;letter-spacing:0"></span></div>';
+      state.q[g[0]].forEach(function(x, i){
+        h += '<div class="row qrow" data-q="' + g[0] + i + '"><div class="info"><div class="n">' + QT[x.type].t(x.target) + '</div>' +
+          '<div class="bar"><i></i></div><div class="d qpv"></div></div>' +
+          (x.done ? '<button disabled>Получено</button>'
+                  : '<button class="primary" data-act="qclaim" data-g="' + g[0] + '" data-i="' + i + '" disabled>Забрать ' + usd(x.reward) + '</button>') + '</div>';
+      });
+    });
+    $('qlist').innerHTML = h;
+    updateQuests();
+  }
+  function qLeft(g){
+    var n = new Date(), e;
+    if(g === 'h') e = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours() + 1);
+    else if(g === 'd') e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+    else e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + (7 - (n.getDay() + 6) % 7));
+    return Math.max(0, (e - n) / 1000);
+  }
+  function updateQuests(){
+    if(!state.q) return;
+    QG.forEach(function(g){
+      setText($('qt_' + g[0]), '· обновится через ' + timeF(qLeft(g[0])));
+      state.q[g[0]].forEach(function(x, i){
+        var el = document.querySelector('[data-q="' + g[0] + i + '"]'); if(!el) return;
+        var p = Math.min(qProg(x), x.target), f = QT[x.type].f;
+        el.querySelector('.bar i').style.width = (p / x.target * 100).toFixed(1) + '%';
+        setText(el.querySelector('.qpv'), FM[f](p) + ' / ' + FM[f](x.target) + ' · награда ' + usd(x.reward));
+        var b = el.querySelector('button[data-act="qclaim"]');
+        if(b) b.disabled = p < x.target;
+      });
+    });
+  }
+  function actQClaim(g, i){
+    var x = state.q && state.q[g] && state.q[g][i];
+    if(!x || x.done || qProg(x) < x.target) return;
+    x.done = true; state.usd += x.reward;
+    toast('Задание выполнено', 'Награда: ' + usd(x.reward) + '.');
+    renderQuests(); updateDynamic(); save();
+  }
+
+  /* ---------- daily bonus ---------- */
+  function dailyNext(){
+    var d = state.daily, today = dayKey(new Date()), y = dayKey(new Date(Date.now() - 864e5));
+    if(d.day === today) return {claimed:true, streak:d.streak};
+    if(d.day !== y && d.streak > 0 && dn().skip > 0 && d.day === dayKey(new Date(Date.now() - 2 * 864e5)))
+      return {claimed:false, streak:d.streak + 1, useSkip:true};
+    return {claimed:false, streak:(d.day === y ? d.streak : 0) + 1};
+  }
+  function dailyReward(n){
+    var inc = Math.max(0, calc().net) + bizIncome();
+    return Math.max(500, Math.round(inc * 1800)) * (1 + 0.25 * (Math.min(n, 7) - 1));
+  }
+  function renderDaily(){
+    var el = $('daily'); if(!el) return;
+    var nx = dailyNext(), pips = '', i, done = Math.min(7, nx.claimed ? nx.streak : nx.streak - 1);
+    for(i = 1; i <= 7; i++) pips += '<i class="' + (i <= done ? 'on' : (!nx.claimed && i === done + 1 ? 'next' : '')) + '">' + i + '</i>';
+    el.innerHTML = '<div class="dpips">' + pips + '</div><div class="sub" id="dailytext"></div>' +
+      '<div class="actions"><button class="primary" data-act="daily" id="dailybtn"></button></div>';
+    updateDaily();
+  }
+  function updateDaily(){
+    var b = $('dailybtn'); if(!b) return;
+    var nx = dailyNext();
+    setText($('dailyinfo'), 'серия: ' + (nx.claimed ? nx.streak : Math.max(0, nx.streak - 1)) + ' дн.');
+    if(nx.claimed){
+      setText($('dailytext'), 'Бонус на сегодня получен. Заходи завтра: чем длиннее серия, тем больше награда (до 7 дней, потом остаётся максимум).');
+      setText(b, 'Следующий через ' + timeF(qLeft('d'))); b.disabled = true;
+    } else {
+      setText($('dailytext'), 'Награда растёт с каждым днём подряд: до +150% на седьмой день. Пропустишь день, серия начнётся заново.');
+      var r = dailyReward(nx.streak); setText(b, 'Забрать ' + usd(r) + ' (день ' + nx.streak + ')'); b.disabled = false;
+    }
+  }
+  function actDaily(){
+    var nx = dailyNext(); if(nx.claimed) return;
+    var r = dailyReward(nx.streak);
+    if(nx.useSkip){ dn().skip--; toast('Пропуск дня', 'Серия сохранена.'); donRender(); }
+    state.usd += r; state.daily = {day:dayKey(new Date()), streak:nx.streak};
+    toast('Ежедневный бонус', usd(r) + ' (день ' + nx.streak + ' подряд).');
+    renderDaily(); updateDynamic(); save();
+  }
+
+  /* ---------- own power plants & security ---------- */
+  function genCost(i){ return Math.round(PLANTS[i].cost * Math.pow(PLANTS[i].g, state.gen[i])); }
+  function renderEnergy(){
+    var h = '<div class="subhead">Своя электростанция: бесплатная энергия, уменьшает счёт</div>';
+    PLANTS.forEach(function(P, i){
+      var n = state.gen[i];
+      h += '<div class="row"><div class="info"><div class="n">' + P.name + ' <span class="sub" style="font-weight:400">· есть: ' + n + ' из ' + P.max + '</span></div>' +
+        '<div class="d">' + P.d + '<br>+' + kwF(P.kw) + ' с каждой' + (n ? ' · итого ' + kwF(n * P.kw) : '') + '</div></div>' +
+        (n >= P.max ? '<button disabled>Максимум</button>' : '<button class="primary" data-act="genbuy" data-i="' + i + '" data-need="' + genCost(i) + '">' + usd(genCost(i)) + '</button>') + '</div>';
+    });
+    h += '<div class="subhead">Защита от хакеров</div>';
+    var L = state.sec, share = Math.round(25 * (1 - 0.2 * L));
+    h += '<div class="row"><div class="info"><div class="n">' + (L < SEC.length ? SEC[L].name : 'Защита на максимуме') + ' <span class="sub" style="font-weight:400">· уровень ' + L + ' из ' + SEC.length + '</span></div>' +
+      '<div class="d">' + (L < SEC.length ? 'Сейчас хакеры украдут ' + share + '% BTC, после покупки ' + Math.round(25 * (1 - 0.2 * (L + 1))) + '%.' : 'Хакеры больше не страшны.') + '</div></div>' +
+      (L >= SEC.length ? '<button disabled>Максимум</button>' : '<button class="primary" data-act="secbuy" data-need="' + SEC[L].cost + '">' + usd(SEC[L].cost) + '</button>') + '</div>';
+    $('enlist').innerHTML = h;
+    setText($('eninfo'), 'своя энергия ' + kwF(genKw()) + ' · защита ' + state.sec + ' из ' + SEC.length);
+    updateDynamic();
+  }
+  function actGenBuy(i){
+    var P = PLANTS[i]; if(state.gen[i] >= P.max) return;
+    var c = genCost(i);
+    if(state.usd < c){ say('Не хватает денег на «' + P.name + '».', true); return; }
+    state.usd -= c; state.st.spent += c; state.gen[i]++;
+    say('«' + P.name + '»: +' + kwF(P.kw) + ' своей энергии.');
+    renderEnergy(); save();
+  }
+  function actSecBuy(){
+    var L = state.sec; if(L >= SEC.length) return;
+    var c = SEC[L].cost;
+    if(state.usd < c){ say('Не хватает денег на защиту.', true); return; }
+    state.usd -= c; state.st.spent += c; state.sec++;
+    say('«' + SEC[L].name + '» куплено: защита уровня ' + state.sec + '.');
+    renderEnergy(); save();
+  }
+
+  /* ---------- GPU drawing ---------- */
+  function gpuSvg(t, l){
+    var n = 1 + (t >= 2 ? 1 : 0) + (t >= 4 ? 1 : 0);
+    var xs = n === 1 ? [60] : n === 2 ? [40, 80] : [24, 60, 96];
+    var dur = (2.4 / (1 + l * 0.25 + t * 0.3)).toFixed(2);
+    var fans = '';
+    xs.forEach(function(cx){
+      var bl = '';
+      for(var a = 0; a < 360; a += 72){
+        bl += '<ellipse class="blade" cx="' + cx + '" cy="17" rx="3.2" ry="6.5" transform="rotate(' + a + ' ' + cx + ' 24)"/>';
+      }
+      fans += '<circle class="ring" cx="' + cx + '" cy="24" r="16"/>' +
+        '<g class="fan" style="animation-duration:' + dur + 's"><circle cx="' + cx + '" cy="24" r="14" fill="transparent"/>' + bl +
+        '<circle class="hub" cx="' + cx + '" cy="24" r="3.4"/></g>';
+    });
+    return '<svg class="gpu" viewBox="0 0 120 48" aria-hidden="true">' +
+      '<rect class="pcb" x="2" y="6" width="116" height="36" rx="4"/>' + fans +
+      '<rect class="strip" x="8" y="40" width="104" height="2"/>' +
+      '<rect class="port" x="2" y="14" width="3" height="20"/></svg>';
+  }
+
+  /* ---------- rendering ---------- */
+  function pips(l){
+    var h = '';
+    for(var i = 0; i < MAXL; i++) h += '<i' + (i < l ? ' class="on"' : '') + '></i>';
+    return '<div class="pips" aria-hidden="true">' + h + '</div>';
+  }
+  function renderTabs(){
+    var h = '';
+    LOCS.forEach(function(L, i){
+      var mult = '×' + String(L.mult).replace('.', ',') + ' к хешрейту';
+      if(i < state.locs.length){
+        h += '<button class="tab" data-act="tab" data-i="' + i + '" aria-pressed="' + (i === state.cur) + '">' + L.name + '<small>' + mult + '</small></button>';
+      } else if(i === state.locs.length){
+        h += '<button class="tab primary" data-act="unloc" data-need="' + L.unlock + '">Открыть: ' + L.name + '<small>' + usd(L.unlock) + ' · ' + mult + '</small></button>';
+      } else {
+        h += '<button class="tab locked" disabled>' + L.name + '<small>закрыто</small></button>';
+      }
+    });
+    $('tabs').innerHTML = h;
+  }
+  function renderFarm(){
+    var slots = curSlots(), L = LOCS[state.cur], h = '';
+    var order = slots.map(function(_, k){ return k; }).sort(function(a, b){
+      var ca = slots[a], cb = slots[b];
+      if(!ca && !cb) return a - b;
+      if(!ca) return 1;
+      if(!cb) return -1;
+      return effHash(cb, state.cur) - effHash(ca, state.cur);
+    });
+    order.forEach(function(i){
+      var c = slots[i];
+      if(!c){
+        h += '<div class="slot empty"><div><div class="num">Место ' + (i + 1) + '</div><div>свободно</div><div class="sub">Купи видеокарту в магазине</div></div></div>';
+        return;
+      }
+      var T = TIERS[c.t], maxed = c.l >= MAXL;
+      h += '<div class="slot' + (replaceIdx === i ? ' repl' : '') + (c.br ? ' broken' : '') + (c.off ? ' off' : '') + '" style="--tc:' + tc(c.t) + '">' +
+        gpuSvg(c.t, c.l) +
+        '<div><div class="name">' + T.name + '</div><div class="grade">' + T.grade + '</div></div>' +
+        '<div class="hash">' + hashF(effHash(c, state.cur)) + '</div>' +
+        '<div class="pw" data-pw="' + i + '"></div>' +
+        '<div class="lvl"><span>Уровень ' + c.l + ' / ' + MAXL + '</span></div>' + pips(c.l) +
+        '<div class="btns">' +
+          (c.br ? '<button class="primary" data-act="repair" data-i="' + i + '" data-need="' + repairCost(c) + '"><span>Починить</span><span class="num">' + usd(repairCost(c)) + '</span></button>'
+                 : maxed ? '<button disabled>Максимальный уровень</button>'
+                 : '<button data-act="up" data-i="' + i + '" data-need="' + upCost(c) + '"><span>Прокачать</span><span class="num">' + usd(upCost(c)) + '</span></button>') +
+          (c.br ? '' : '<button class="ghost" data-act="toggle" data-i="' + i + '"><span>' + (c.off ? 'Включить' : 'Выключить') + '</span></button>') +
+          '<button class="ghost" data-act="repl" data-i="' + i + '"><span>' + (replaceIdx === i ? 'Отменить замену' : 'Заменить') + '</span></button>' +
+          '<button class="ghost" data-act="sell" data-i="' + i + '"><span>Продать</span><span class="num">' + usd(sellValue(c)) + '</span></button>' +
+        '</div></div>';
+    });
+    if(slots.length < L.max){
+      h += '<div class="slot buy"><div class="name">Новое место</div><div class="sub">Ещё одна карта в локации</div>' +
+        '<button class="primary" data-act="slot" data-need="' + slotCost() + '">Купить за <span class="num">' + usd(slotCost()) + '</span></button></div>';
+    }
+    $('farm').innerHTML = h;
+    var ua = upAllInfo();
+    $('bulkbar').innerHTML = ua.n ? '<button class="primary" data-act="upall" data-need="' + ua.cost + '"><span>Прокачать все до максимума (' + ua.n + ' шт.)</span><span class="num">' + usd(ua.cost) + '</span></button>' : '';
+    var used = slots.filter(Boolean).length;
+    $('slotinfo').textContent = L.name + ': занято ' + used + ' из ' + slots.length + ' (максимум ' + L.max + ')';
+    renderTabs();
+    renderHeat(); updateElec();
+    renderShop();
+  }
+  function renderShop(){
+    var h = '', rc = (replaceIdx !== null) ? curSlots()[replaceIdx] : null;
+    if(replaceIdx !== null && !rc) replaceIdx = null;
+    if(rc){
+      h += '<div class="replbar"><span>Замена: <b>' + TIERS[rc.t].name + '</b> (место ' + (replaceIdx + 1) + ') продастся за ' + usd(sellValue(rc)) + ', это половина вложенного. Выбери новую карту.</span><button data-act="replcancel">Отмена</button></div>';
+    }
+    var freeN = curSlots().filter(function(c){ return !c; }).length;
+    TIERS.forEach(function(T, t){
+      h += '<div class="row" style="--tc:' + tc(t) + '"><div class="info"><div class="n">' + T.name +
+        ' <span class="sub" style="font-weight:400">· ' + T.grade + '</span></div>' +
+        '<div class="d">' + hashF(T.hash) + ' · максимум ' + hashF(T.hash * (1 + 0.35 * MAXL)) + ' после прокачки</div></div>' +
+        '<div class="btns2"><button class="primary" data-act="buy" data-t="' + t + '" data-need="' + Math.max(0, T.cost - (rc ? sellValue(rc) : 0)) + '">' +
+        (rc ? (T.cost - sellValue(rc) >= 0 ? 'Доплата ' + usd(T.cost - sellValue(rc)) : 'Вернут ' + usd(sellValue(rc) - T.cost)) : usd(T.cost)) + '</button>' +
+        (!rc && freeN > 1 ? '<button data-act="buyall" data-t="' + t + '" data-need="' + (T.cost * freeN) + '">Все ' + freeN + ' мест · ' + usd(T.cost * freeN) + '</button>' : '') + '</div></div>';
+    });
+    $('shop').innerHTML = h;
+    updateDynamic();
+  }
+  function renderBiz(){
+    var h = '<div class="subhead">Магазины и компании с доходом</div>';
+    BIZ.map(function(_, i){ return i; }).sort(function(a, b){ return BIZ[a].base - BIZ[b].base; }).forEach(function(i){
+      var B = BIZ[i], n = state.biz.counts[i], cost = bizCost(i);
+      h += '<div class="row"><div class="info"><div class="n">' + B.name + ' <span class="sub" style="font-weight:400">· есть: ' + n + ' из ' + B.max + '</span></div>' +
+        '<div class="d">' + B.d + '<br>' + usd(B.inc * rebMult()) + '/с с каждого' + (n ? ' · итого ' + usd(n * B.inc * rebMult()) + '/с' : '') + '</div></div>' +
+        (n >= B.max ? '<button disabled>Максимум</button>'
+                    : '<button class="primary" data-act="bizbuy" data-i="' + i + '" data-need="' + cost + '">' + usd(cost) + '</button>') + '</div>';
+    });
+    h += '<div class="subhead">Компании-партнёры (покупаются один раз)</div>';
+    PERKS.map(function(_, i){ return i; }).sort(function(a, b){ return PERKS[a].cost - PERKS[b].cost; }).forEach(function(i){
+      var P = PERKS[i], own = state.biz.perks[i];
+      h += '<div class="row"><div class="info"><div class="n">' + P.name + '</div>' +
+        '<div class="d">' + P.d + '<br>+' + Math.round(P.bonus * 100) + '% к хешрейту всей фермы</div></div>' +
+        (own ? '<button disabled>Куплено</button>'
+             : '<button class="primary" data-act="perkbuy" data-i="' + i + '" data-need="' + P.cost + '">' + usd(P.cost) + '</button>') + '</div>';
+    });
+    $('bizlist').innerHTML = h;
+    updateDynamic();
+  }
+  function renderReb(){
+    var n = state.reb, total = REB.length, pips = '';
+    for(var i = 0; i < total; i++) pips += '<i' + (i < n ? ' class="on"' : '') + '></i>';
+    var pct = Math.round(REB_BONUS * 100);
+    var h = '<div class="rebcard"><div class="rebpips" aria-hidden="true">' + pips + '</div>';
+    if(n < total){
+      var cost = REB[n];
+      h += '<div class="rebrow"><div class="rebinfo"><div class="n">Перерождение ' + (n + 1) + ' из ' + total + '</div>' +
+        '<div class="d">+' + pct + '% к хешрейту и доходу бизнеса. Забирает только ' + usd(cost) + ', карты, места, локации и бизнесы остаются.</div></div>' +
+        '<button class="primary" data-act="rebirth" data-need="' + cost + '">Переродиться за ' + usd(cost) + '</button></div>';
+    } else {
+      h += '<div class="rebrow"><div class="rebinfo"><div class="n">Все ' + total + ' перерождений пройдены</div>' +
+        '<div class="d">Постоянный бонус: +' + (total * pct) + '% к хешрейту и доходу бизнеса.</div></div></div>';
+    }
+    h += '</div>';
+    $('reblist').innerHTML = h;
+    $('rebinfo').textContent = n + ' из ' + total + (n ? ' · бонус +' + (n * pct) + '%' : '');
+    updateDynamic();
+  }
+  function actReb(){
+    if(state.reb >= REB.length) return;
+    var cost = REB[state.reb];
+    if(state.usd < cost){ say('Не хватает денег на перерождение.', true); return; }
+    state.usd -= cost; state.st.spent += cost; state.reb++;
+    say('Перерождение ' + state.reb + ' из ' + REB.length + ': списано ' + usd(cost) + ', всё остальное осталось.');
+    toast('Перерождение ' + state.reb, 'Хешрейт и доход бизнеса +' + Math.round(REB_BONUS * 100) + '%. Итого +' + Math.round(REB_BONUS * state.reb * 100) + '%.');
+    renderReb(); renderBiz(); renderFarm(); save();
+  }
+  function actBizBuy(i){
+    if(state.biz.counts[i] >= BIZ[i].max){ say('Лимит: у тебя уже ' + BIZ[i].max + ' × «' + BIZ[i].name + '».', true); return; }
+    var cost = bizCost(i);
+    if(state.usd < cost){ say('Не хватает денег на «' + BIZ[i].name + '».', true); return; }
+    state.usd -= cost; state.st.spent += cost; state.biz.counts[i]++;
+    say('«' + BIZ[i].name + '» куплен: +' + usd(BIZ[i].inc * rebMult()) + '/с.');
+    renderBiz(); save();
+  }
+  function actPerkBuy(i){
+    var P = PERKS[i];
+    if(state.biz.perks[i]) return;
+    if(state.usd < P.cost){ say('Не хватает денег на компанию «' + P.name + '».', true); return; }
+    state.usd -= P.cost; state.st.spent += P.cost; state.biz.perks[i] = 1;
+    say('«' + P.name + '» теперь твоя: +' + Math.round(P.bonus * 100) + '% к хешрейту.');
+    renderBiz(); renderFarm(); save();
+  }
+  function drawLine(id, a, base, fromZero){
+    var el = $(id); if(!el) return;
+    if(a.length < 2){ el.innerHTML = ''; return; }
+    var min = fromZero ? 0 : Math.min.apply(null, a), max = Math.max.apply(null, a), r = (max - min) || 1;
+    var pts = a.map(function(v, i){
+      return (i / (a.length - 1) * 200).toFixed(1) + ',' + (50 - (v - min) / r * 44).toFixed(1);
+    });
+    var g = '';
+    if(base !== null){
+      var by = 50 - (base - min) / r * 44;
+      if(by > 2 && by < 54) g = '<line x1="0" x2="200" y1="' + by.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke-dasharray="3 4"/>';
+    }
+    var last = pts[pts.length - 1].split(',');
+    el.innerHTML = g + '<polyline points="' + pts.join(' ') + '"/><ellipse cx="' + last[0] + '" cy="' + last[1] + '" rx="2.2" ry="3.6"/>';
+  }
+  function updateDynamic(){
+    var cc = calc(), h = cc.hash, bps = cc.rate, n = Object.keys(state.ach).length;
+    $('usd').textContent = usd(state.usd);
+    $('btc').textContent = btcF(state.btc);
+    $('btcval').textContent = '≈ ' + usd(state.btc * state.price) + (state.auto && state.btc > 0 && !inPlus() ? ' · ждём роста курса' : '');
+    $('hash').textContent = hashF(h);
+    var pb = Math.round((perkMult() - 1) * 100), hs = [];
+    if(n) hs.push('достижения +' + (n * 2) + '%');
+    if(pb) hs.push('компании +' + pb + '%');
+    if(state.reb) hs.push('перерождения +' + Math.round(state.reb * REB_BONUS * 100) + '%');
+    if(refFriends) hs.push('друзья +' + Math.round(Math.min(REF_MAX, refFriends) * REF_BONUS * 100) + '%');
+    if(clanBonusN()) hs.push('клан +' + Math.round(clanBonusN() * CLAN_BONUS * 100) + '%');
+    $('hashsub').textContent = hs.length ? hs.join(' · ') : 'бонусы от достижений и компаний';
+    $('bizv').textContent = usd(bizIncome()) + '/с';
+    $('bizsub').textContent = 'бизнесов: ' + bizCount();
+    setText($('elecv'), '−' + usd(cc.bill) + '/с');
+    setText($('elecsub'), kwF(cc.kw) + ' · $' + tariff().toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' за кВт·с');
+    $('hudusd').textContent = usd(state.usd);
+    $('hudinc').textContent = sgn(cc.net + bizIncome()) + '/с';
+    $('inc').textContent = usd(bps * state.price) + '/с';
+    $('incbtc').textContent = bps.toFixed(8) + ' BTC/с';
+    $('price').textContent = usd(state.price);
+    var ref = state.hist.length ? state.hist[0] : state.price, ch = (state.price / ref - 1) * 100;
+    var pc = $('pchg');
+    pc.textContent = (ch >= 0 ? '▲ +' : '▼ ') + ch.toFixed(1).replace('.', ',') + '% за 2 мин';
+    pc.className = 's ' + (ch >= 0 ? 'up' : 'down');
+    $('sellbtc').disabled = state.btc <= 0;
+    document.querySelectorAll('[data-need]').forEach(function(b){ b.disabled = state.usd < +b.getAttribute('data-need'); });
+    drawLine('spark', state.hist, BASE_PRICE, false);
+    updateCards(); updateHeat(); updateElec(); updateQuests(); updateDaily();
+    updateAch(); updateStats();
+  }
+
+  /* ---------- actions ---------- */
+  function actBuy(t){
+    var T = TIERS[t], slots = curSlots();
+    if(replaceIdx !== null && slots[replaceIdx]){
+      var old = slots[replaceIdx], refund = sellValue(old), net = T.cost - refund;
+      if(state.usd < net){ say('Не хватает денег на замену.', true); return; }
+      state.usd -= net; state.st.spent += T.cost; state.st.bought++; state.st.cardsSold++; state.st.tiers[t] = 1;
+      slots[replaceIdx] = {t:t, l:0, inv:T.cost};
+      say(TIERS[old.t].name + ' продана за ' + usd(refund) + ' (половина вложенного), ' + T.name + ' встала на её место.');
+      replaceIdx = null; renderFarm(); save(); return;
+    }
+    replaceIdx = null;
+    var i = slots.indexOf(null);
+    if(i < 0){ say('В этой локации нет свободных мест. Купи новое или перейди в другую локацию.', true); return; }
+    if(state.usd < T.cost){ say('Не хватает денег на ' + T.name + '.', true); return; }
+    state.usd -= T.cost; state.st.spent += T.cost; state.st.bought++; state.st.tiers[t] = 1;
+    slots[i] = {t:t, l:0, inv:T.cost};
+    say(T.name + ' установлена: ' + LOCS[state.cur].name + ', место ' + (i + 1) + '.');
+    renderFarm(); save();
+  }
+  function upAllInfo(){
+    var tot = 0, n = 0;
+    curSlots().forEach(function(c){
+      if(!c || c.br || c.l >= MAXL) return;
+      n++;
+      for(var l = c.l; l < MAXL; l++) tot += Math.round(TIERS[c.t].cost * 0.375 * Math.pow(1.45, l));
+    });
+    return {cost:tot, n:n};
+  }
+  function actUpAll(){
+    var info = upAllInfo();
+    if(!info.n){ say('Прокачивать нечего: все карты на максимуме или сломаны.', true); return; }
+    if(state.usd < info.cost){ say('Не хватает денег: нужно ' + usd(info.cost) + '.', true); return; }
+    state.usd -= info.cost; state.st.spent += info.cost;
+    curSlots().forEach(function(c){
+      if(!c || c.br || c.l >= MAXL) return;
+      while(c.l < MAXL){ c.inv += upCost(c); c.l++; state.st.upgrades++; }
+    });
+    say('Прокачано карт: ' + info.n + ' (до максимума) за ' + usd(info.cost) + '.');
+    renderFarm(); save();
+  }
+  function actBuyAll(t){
+    var T = TIERS[t], slots = curSlots(), idx = [];
+    slots.forEach(function(c, i){ if(!c) idx.push(i); });
+    if(!idx.length){ say('Свободных мест нет.', true); return; }
+    var cost = T.cost * idx.length;
+    if(state.usd < cost){ say('Не хватает денег: нужно ' + usd(cost) + '.', true); return; }
+    replaceIdx = null;
+    state.usd -= cost; state.st.spent += cost; state.st.bought += idx.length; state.st.tiers[t] = 1;
+    idx.forEach(function(i){ slots[i] = {t:t, l:0, inv:T.cost}; });
+    say(T.name + ': установлено ' + idx.length + ' шт. за ' + usd(cost) + '.');
+    renderFarm(); save();
+  }
+  function actUp(i){
+    var c = curSlots()[i]; if(!c || c.l >= MAXL || c.br) return;
+    var cost = upCost(c);
+    if(state.usd < cost){ say('Не хватает денег на прокачку.', true); return; }
+    state.usd -= cost; state.st.spent += cost; state.st.upgrades++; c.inv += cost; c.l++;
+    say(TIERS[c.t].name + ' теперь уровня ' + c.l + ': ' + hashF(effHash(c, state.cur)) + '.');
+    renderFarm(); save();
+  }
+  function actSell(i){
+    var slots = curSlots(), c = slots[i]; if(!c) return;
+    var v = sellValue(c); state.usd += v; state.st.cardsSold++; slots[i] = null; replaceIdx = null;
+    say(TIERS[c.t].name + ' продана за ' + usd(v) + '.');
+    renderFarm(); save();
+  }
+  function actSlot(){
+    var cost = slotCost(), slots = curSlots();
+    if(slots.length >= LOCS[state.cur].max) return;
+    if(state.usd < cost){ say('Не хватает денег на новое место.', true); return; }
+    state.usd -= cost; state.st.spent += cost; slots.push(null);
+    say('Куплено новое место.');
+    renderFarm(); save();
+  }
+  function actUnlock(){
+    var next = state.locs.length; if(next >= LOCS.length) return;
+    var cost = LOCS[next].unlock;
+    if(state.usd < cost){ say('Не хватает денег на переезд.', true); return; }
+    state.usd -= cost; state.st.spent += cost;
+    state.locs.push([null, null]); state.cool.push(0); state.cur = next; replaceIdx = null;
+    say('Новая локация открыта: ' + LOCS[next].name + '. Карты здесь работают в ' + String(LOCS[next].mult).replace('.', ',') + ' раза эффективнее.');
+    renderFarm(); save();
+  }
+  function actTab(i){
+    if(i < 0 || i >= state.locs.length) return;
+    state.cur = i; replaceIdx = null; renderFarm(); save();
+  }
+  function actRepl(i){
+    if(!curSlots()[i]) return;
+    replaceIdx = (replaceIdx === i) ? null : i;
+    renderFarm();
+    if(replaceIdx !== null){
+      say('Выбери новую карту в магазине: старая продастся за половину вложенного.');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $('shop').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'});
+    }
+  }
+  function actSellBtc(){
+    if(state.btc <= 0) return;
+    var amount = state.btc, v = doSell();
+    say('Продано ' + btcF(amount) + ' BTC за ' + usd(v) + '.');
+    updateDynamic(); save();
+  }
+  function actReset(){
+    var b = $('reset');
+    if(!b.dataset.sure){
+      b.dataset.sure = '1'; b.textContent = 'Точно сбросить прогресс?';
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function(){ delete b.dataset.sure; b.textContent = 'Начать заново'; }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer); delete b.dataset.sure; b.textContent = 'Начать заново';
+    state = fresh(); replaceIdx = null; seedHistory(); $('auto').checked = false;
+    say('Прогресс сброшен. Начинаем с $100.');
+    ensureQuests(); renderAch(); renderReb(); renderBiz(); renderQuests(); renderEnergy(); renderDaily(); renderRE(); ensureCh(); renderCh(); updateWheel(); renderFarm(); $('smart').checked = true; save();
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if(!b || b.disabled) return;
+    var a = b.getAttribute('data-act');
+    if(a === 'buy') actBuy(+b.getAttribute('data-t'));
+    else if(a === 'up') actUp(+b.getAttribute('data-i'));
+    else if(a === 'sell') actSell(+b.getAttribute('data-i'));
+    else if(a === 'slot') actSlot();
+    else if(a === 'upall') actUpAll();
+    else if(a === 'rebuy') actReBuy(+b.getAttribute('data-i'));
+    else if(a === 'spin') actSpin();
+    else if(a === 'chclaim') actChClaim(+b.getAttribute('data-i'));
+    else if(a === 'theme') themeSet(b.getAttribute('data-v'));
+    else if(a === 'lang') langSet(b.getAttribute('data-v'));
+    else if(a === 'bosshit') actBossHit();
+    else if(a === 'bossclaim') actBossClaim();
+    else if(a === 'buyall') actBuyAll(+b.getAttribute('data-t'));
+    else if(a === 'unloc') actUnlock();
+    else if(a === 'tab') actTab(+b.getAttribute('data-i'));
+    else if(a === 'repl') actRepl(+b.getAttribute('data-i'));
+    else if(a === 'bizbuy') actBizBuy(+b.getAttribute('data-i'));
+    else if(a === 'perkbuy') actPerkBuy(+b.getAttribute('data-i'));
+    else if(a === 'rebirth') actReb();
+    else if(a === 'toggle') actToggle(+b.getAttribute('data-i'));
+    else if(a === 'daily') actDaily();
+    else if(a === 'genbuy') actGenBuy(+b.getAttribute('data-i'));
+    else if(a === 'secbuy') actSecBuy();
+    else if(a === 'clancreate') clanCreate();
+    else if(a === 'clanjoin') clanJoin();
+    else if(a === 'clancopy') clanCopy();
+    else if(a === 'clanleave') clanLeave(b);
+    else if(a === 'qclaim') actQClaim(b.getAttribute('data-g'), +b.getAttribute('data-i'));
+    else if(a === 'donbuy') donBuy(b.getAttribute('data-id'));
+    else if(a === 'donton') donBuyTon(b.getAttribute('data-id'));
+    else if(a === 'alloff') actAll(false);
+    else if(a === 'allon') actAll(true);
+    else if(a === 'cool') actCool();
+    else if(a === 'repair') actRepair(+b.getAttribute('data-i'));
+    else if(a === 'refshare') refShare();
+    else if(a === 'refcopy') refCopy();
+    else if(a === 'cloudload'){ var cp = cloudPending; cloudPending = null; if(cp) applyPacked(cp); }
+    else if(a === 'cloudkeep'){ cloudPending = null; $('cloudbar').hidden = true; cloudPush(); }
+    else if(a === 'svexport') svExport();
+    else if(a === 'svimport') svImport();
+    else if(a === 'lbsort') lbSetSort(b.getAttribute('data-s'));
+    else if(a === 'lbrefresh'){ lbSubmit(false).then(function(){ lbFetch(); refFetch(); clanFetch(); }); }
+    else if(a === 'replcancel'){ replaceIdx = null; renderFarm(); }
+    else if(a === 'sellbtc') actSellBtc();
+    else if(a === 'reset') actReset();
+  });
+  $('auto').addEventListener('change', function(e){
+    state.auto = e.target.checked;
+    if(state.auto){
+      state.st.autoUsed = true;
+      say('Автопродажа включена: BTC продаются, только когда курс в плюсе (▲ за 2 минуты). Иначе ферма копит их и ждёт роста.');
+    }
+    save();
+  });
+
+
+  /* ---------- leaderboard ---------- */
+  var lb = {sort:'earned', rows:[], req:0, lastSent:'', id:null, code:''};
+  function lbConfigured(){
+    return LB_URL.indexOf('https://') === 0 && LB_KEY.length > 10 && LB_KEY.indexOf('__') !== 0;
+  }
+  function lbEl(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(text) e.textContent = text;
+    return e;
+  }
+  function lbMsg(t){ var el = $('lbmsg'); if(el) el.textContent = t || ''; }
+  function lbSaveId(){ try{ localStorage.setItem(LB_ID_STORE, JSON.stringify(lb.id)); }catch(e){} }
+  function lbLoadId(){
+    var o = null;
+    try{ o = JSON.parse(localStorage.getItem(LB_ID_STORE) || 'null'); }catch(e){}
+    if(!o || typeof o.token !== 'string' || o.token.length < 20){
+      var a = new Uint8Array(16), t = '', i;
+      try{ crypto.getRandomValues(a); }catch(e){ for(i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256); }
+      for(i = 0; i < 16; i++) t += ('0' + a[i].toString(16)).slice(-2);
+      o = {token:t, name:''};
+    }
+    var u = null;
+    try{ u = window.Telegram.WebApp.initDataUnsafe.user; }catch(e){}
+    o.name = (u && u.username && /^[A-Za-z0-9_]{5,32}$/.test(u.username)) ? '@' + u.username : '';
+    lb.id = o; lbSaveId();
+  }
+  function tgInit(){ try{ return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || ''; }catch(e){ return ''; } }
+  function lbCall(fn, body, keep){
+    body = Object.assign({}, body, {p_init: tgInit()});
+    return fetch(LB_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
+      method:'POST', keepalive:!!keep,
+      headers:{'Content-Type':'application/json', 'apikey':LB_KEY},
+      body:JSON.stringify(body)
+    }).then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text().then(function(t){ return t ? JSON.parse(t) : null; });
+    });
+  }
+  function lbPayload(){
+    var s = state.st;
+    return {p_token:lb.id.token, p_name:lb.id.name, p_earned:Math.floor(s.earned + s.bizEarned),
+            p_reb:state.reb, p_mined:Math.round(state.mined * 1e8) / 1e8, p_play:Math.floor(s.play)};
+  }
+  function lbSubmit(force, keep){
+    if(!lbConfigured() || !lb.id) return Promise.resolve();
+    var p = lbPayload();
+    if(!force && p.p_earned <= 0 && p.p_mined <= 0) return Promise.resolve();
+    var sig = JSON.stringify(p);
+    if(!force && sig === lb.lastSent) return Promise.resolve();
+    return lbCall('submit_score', p, keep).then(function(){ lb.lastSent = sig; })
+      .catch(function(){ lbMsg('Не удалось отправить результат, попробуем позже.'); });
+  }
+  function lbFetch(){
+    if(!lbConfigured() || !lb.id) return;
+    var n = ++lb.req;
+    lbCall('get_leaderboard', {p_sort:lb.sort, p_token:lb.id.token}).then(function(rows){
+      if(n !== lb.req) return;
+      lb.rows = Array.isArray(rows) ? rows.filter(function(r){ return r.pos <= 10 || r.me; }) : [];
+      lbRender();
+    }).catch(function(){
+      if(n !== lb.req) return;
+      lbMsg('Таблица недоступна. Проверь интернет и нажми «Обновить».');
+    });
+  }
+  function lbRender(){
+    var box = $('lbtable'); if(!box) return;
+    box.textContent = '';
+    lbMsg('');
+    if(!lb.rows.length){
+      box.appendChild(lbEl('div', 'sub', 'Пока никого нет. Твой результат появится здесь через пару минут игры.'));
+      return;
+    }
+    var prev = 0;
+    lb.rows.forEach(function(r){
+      if(prev && r.pos > prev + 1) box.appendChild(lbEl('div', 'lbgap', '…'));
+      prev = r.pos;
+      var row = lbEl('div', 'lbrow' + (r.me ? ' me' : ''));
+      row.appendChild(lbEl('span', 'lbpos num', String(r.pos)));
+      row.appendChild(lbEl('span', 'lbnick' + (r.vip >= 2 ? ' gold' : ''), (r.vip >= 1 ? '⭐ ' : '') + String(r.nick) + (r.me ? ' (ты)' : '')));
+      var main, sub;
+      if(lb.sort === 'mined'){ main = btcShort(+r.total_mined) + ' BTC'; sub = usd(+r.total_earned); }
+      else if(lb.sort === 'play'){ main = timeF(+r.total_play); sub = usd(+r.total_earned); }
+      else if(lb.sort === 'reb'){ main = (+r.rebirths) + ' из ' + REB.length; sub = usd(+r.total_earned); }
+      else { main = usd(+r.total_earned); sub = 'перерождений: ' + (+r.rebirths); }
+      var v = lbEl('span', 'lbval num', main);
+      v.appendChild(lbEl('small', '', sub));
+      row.appendChild(v);
+      box.appendChild(row);
+    });
+  }
+  function lbSetSort(s){
+    if(s !== 'earned' && s !== 'reb' && s !== 'mined' && s !== 'play') return;
+    lb.sort = s; lb.rows = [];
+    document.querySelectorAll('[data-act="lbsort"]').forEach(function(t){
+      t.setAttribute('aria-pressed', String(t.getAttribute('data-s') === s));
+    });
+    $('lbtable').textContent = 'Загрузка…';
+    lbFetch();
+  }
+  function showBanned(){
+    blockSave = true;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 20px/1.4 system-ui,sans-serif';
+    d.innerHTML = '<div style="font-size:64px">⛔</div><div style="margin-top:12px">Аккаунт заблокирован</div><div style="margin-top:8px;font-weight:400;font-size:15px;opacity:.7">За накрутку и обход правил игры.</div>';
+    document.body.appendChild(d);
+  }
+  function lbInit(){
+    if(!lbConfigured()){
+      $('lbinfo').textContent = 'не подключена';
+      $('lbctl').hidden = true; $('lboff').hidden = false;
+      if($('refsec')) $('refsec').hidden = true;
+      if($('clansec')) $('clansec').hidden = true;
+      return;
+    }
+    lbLoadId();
+    if(tgInit()) lbCall('check_banned', {}).then(function(b){ if(b === true) showBanned(); }).catch(function(){});
+    $('lbwho').textContent = lb.id.name ? 'Ты в таблице как ' + lb.id.name : 'В таблице ты без имени: задай username в настройках Telegram';
+    $('lbinfo').textContent = 'топ-10, обновляется каждые 30 с';
+    $('lbtable').textContent = 'Загрузка…';
+    renderClan();
+    refRegister().then(function(){ return lbSubmit(false); }).then(function(){ lbFetch(); refFetch(); clanFetch(); });
+    setInterval(function(){ lbSubmit(false).then(function(){ lbFetch(); refFetch(); clanFetch(); }); }, 30000);
+    window.addEventListener('pagehide', function(){ lbSubmit(false, true); });
+  }
+
+
+  /* ---------- save transfer ---------- */
+  var svTimer = null;
+  function svMsg(t){ var el = $('svmsg'); if(el) el.textContent = t || ''; }
+  function svMake(){
+    var c = JSON.parse(JSON.stringify(state));
+    c.hist = []; if(c.st) c.st.ihist = [];
+    var js = JSON.stringify(c);
+    return 'BF3:' + svSum(js) + ':' + btoa(unescape(encodeURIComponent(js)));
+  }
+  function svSum(t){
+    var h = 2166136261 >>> 0, i, k;
+    t = 'bf|k7Qx9#vT2m|' + t + '|zP4$wL8e';
+    for(k = 0; k < 2; k++){
+      for(i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 2246822519) >>> 0;
+    }
+    return h.toString(36);
+  }
+  function svExport(){
+    var code = svMake(), ta = $('svcode');
+    ta.value = code; ta.focus(); ta.select();
+    var done = function(){ svMsg('Код скопирован. Открой другую версию игры и вставь его в это же поле, потом нажми «Загрузить из поля».'); };
+    var fail = function(){ svMsg('Код показан в поле выше: выдели его целиком и скопируй вручную.'); };
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fail);
+      else fail();
+    }catch(e){ fail(); }
+  }
+  function svImport(){
+    var b = $('svimport'), raw = $('svcode').value.replace(/\s+/g, '');
+    if(raw.indexOf('BF3:') !== 0){ svMsg('Вставь код сохранения в поле: он начинается с BF3:. Старые коды BF1 больше не принимаются: получи новый код в обновлённой версии.'); return; }
+    var obj = null, parts = raw.split(':');
+    try{
+      var js = decodeURIComponent(escape(atob(parts.slice(2).join(':'))));
+      if(parts.length >= 3 && svSum(js) === parts[1]) obj = JSON.parse(js);
+    }catch(e){}
+    var packed = (obj && typeof obj.usd === 'number') ? JSON.stringify({s:obj, at:Date.now()}) : null;
+    if(!packed || !load(packed)){ svMsg('Код не подходит: он повреждён или скопирован не целиком.'); return; }
+    if(!b.dataset.sure){
+      b.dataset.sure = '1'; b.textContent = 'Заменить текущий прогресс?';
+      svMsg('Прогресс в этой версии будет заменён. Нажми ещё раз, чтобы подтвердить.');
+      clearTimeout(svTimer);
+      svTimer = setTimeout(function(){ delete b.dataset.sure; b.textContent = 'Загрузить из поля'; svMsg(''); }, 5000);
+      return;
+    }
+    try{ localStorage.setItem(SAVE_KEY, packed); }catch(e){ svMsg('Не удалось записать сохранение в браузере.'); return; }
+    blockSave = true;
+    location.reload();
+  }
+
+  /* ---------- clans ---------- */
+  function clanBonusN(){ return clan ? Math.min(CLAN_MAX, Math.max(0, clanMembers - 1)) : 0; }
+  function clanMsg(t){ var e = $('clanmsg'); if(e) e.textContent = t || ''; }
+  function renderClan(){
+    var box = $('clanbody'); if(!box) return;
+    box.textContent = '';
+    if(!clan){
+      box.appendChild(lbEl('div', 'sub', 'Вступи в клан к друзьям: за каждого участника +2% к хешрейту и доходу бизнеса (до 10 участников). Кланы соревнуются по сумме заработанного.'));
+      var r1 = lbEl('div', 'clanrow'), i1 = document.createElement('input');
+      i1.id = 'clanname'; i1.maxLength = 20; i1.placeholder = 'Название клана'; i1.setAttribute('aria-label', 'Название клана'); i1.autocomplete = 'off';
+      var b1 = lbEl('button', 'primary', 'Создать'); b1.setAttribute('data-act', 'clancreate');
+      r1.appendChild(i1); r1.appendChild(b1); box.appendChild(r1);
+      var r2 = lbEl('div', 'clanrow'), i2 = document.createElement('input');
+      i2.id = 'clancode'; i2.maxLength = 6; i2.placeholder = 'Код клана от друга'; i2.setAttribute('aria-label', 'Код клана'); i2.autocomplete = 'off';
+      var b2 = lbEl('button', '', 'Вступить'); b2.setAttribute('data-act', 'clanjoin');
+      r2.appendChild(i2); r2.appendChild(b2); box.appendChild(r2);
+    } else {
+      box.appendChild(lbEl('div', '', 'Клан «' + clan.name + '»'));
+      box.appendChild(lbEl('div', 'sub', 'Участников: ' + clan.members + ' из ' + CLAN_CAP + ' · бонус +' + Math.round(clanBonusN() * CLAN_BONUS * 100) + '% · ' + clan.rank + ' место · заработано ' + usd(clan.earned)));
+      box.appendChild(lbEl('div', 'sub', 'Код для вступления: ' + clan.code));
+      var r = lbEl('div', 'clanrow');
+      var c1 = lbEl('button', 'primary', 'Позвать в клан'); c1.setAttribute('data-act', 'clancopy');
+      var c2 = lbEl('button', 'ghost', 'Выйти из клана'); c2.setAttribute('data-act', 'clanleave');
+      r.appendChild(c1); r.appendChild(c2); box.appendChild(r);
+    }
+    box.appendChild(lbEl('div', 'svmsg', '')).id = 'clanmsg';
+    if(clan && clanWar.length){
+      var left = +clanWar[0].secs_left || 0;
+      box.appendChild(lbEl('div', 'subhead', 'Битва кланов недели'));
+      box.appendChild(lbEl('div', 'sub', 'До конца недели: ' + warLeftF(left) + '. Побеждает клан, который заработает больше всех за неделю. Награда по итогам: 1 место — доход за 3 часа, 2 место — за 2 часа, 3 место — за 1 час (получает каждый, кто был в клане и играл).'));
+      var wb = lbEl('div', 'lbtable'), wprev = 0;
+      clanWar.forEach(function(r){
+        if(wprev && r.pos > wprev + 1) wb.appendChild(lbEl('div', 'lbgap', '…'));
+        wprev = r.pos;
+        var row = lbEl('div', 'lbrow' + (r.me ? ' me' : ''));
+        row.appendChild(lbEl('span', 'lbpos num', String(r.pos)));
+        row.appendChild(lbEl('span', 'lbnick', String(r.name) + (r.me ? ' (ты)' : '')));
+        var v = lbEl('span', 'lbval num', usd(+r.week_earned));
+        v.appendChild(lbEl('small', '', 'за неделю'));
+        row.appendChild(v); wb.appendChild(row);
+      });
+      box.appendChild(wb);
+    }
+    if(clanTop.length){
+      box.appendChild(lbEl('div', 'subhead', 'Топ кланов'));
+      var tb = lbEl('div', 'lbtable'), prev = 0;
+      clanTop.forEach(function(r){
+        if(prev && r.pos > prev + 1) tb.appendChild(lbEl('div', 'lbgap', '…'));
+        prev = r.pos;
+        var row = lbEl('div', 'lbrow' + (r.me ? ' me' : ''));
+        row.appendChild(lbEl('span', 'lbpos num', String(r.pos)));
+        row.appendChild(lbEl('span', 'lbnick', String(r.name) + (r.me ? ' (ты)' : '')));
+        var v = lbEl('span', 'lbval num', usd(+r.total_earned));
+        v.appendChild(lbEl('small', '', 'участников: ' + (r.members | 0)));
+        row.appendChild(v); tb.appendChild(row);
+      });
+      box.appendChild(tb);
+    }
+    setText($('claninfo'), clan ? clan.name + ' · +' + Math.round(clanBonusN() * CLAN_BONUS * 100) + '%' : 'без клана');
+  }
+  function warLeftF(s){
+    s = Math.max(0, Math.floor(s));
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return d ? d + ' д ' + h + ' ч' : (h ? h + ' ч ' + m + ' мин' : m + ' мин');
+  }
+  function clanPrize(){
+    var now = Date.now();
+    if(!clan || now - prizeAt < 600000) return Promise.resolve();
+    prizeAt = now;
+    return lbCall('claim_clan_prize', {p_token:lb.id.token}).then(function(res){
+      var m = /^p([123])$/.exec(String(res || ''));
+      if(!m) return;
+      var place = +m[1], hours = [0, 3, 2, 1][place];
+      var inc = Math.max(calc().net, 1000), gain = Math.floor(inc * 3600 * hours * (donFlags.clanx ? 1.5 : 1));
+      state.usd += gain; state.st.earned += gain;
+      toast('Клановая битва: ' + place + ' место', 'Твой клан занял ' + place + ' место на прошлой неделе. Награда: ' + usd(gain) + '.');
+      renderClan(); save();
+    }).catch(function(){});
+  }
+  function clanFetch(force){
+    if(!lbConfigured() || !lb.id) return Promise.resolve();
+    return Promise.all([lbCall('get_my_clan', {p_token:lb.id.token}), lbCall('get_clans', {p_token:lb.id.token}), lbCall('get_clan_war', {p_token:lb.id.token}).catch(function(){ return []; })]).then(function(r){
+      var m = Array.isArray(r[0]) ? r[0][0] : null;
+      clan = m ? {name:String(m.name), code:String(m.code), members:m.members | 0, earned:+m.earned, rank:+m.rank} : null;
+      clanTop = Array.isArray(r[1]) ? r[1] : [];
+      clanWar = (clan && Array.isArray(r[2])) ? r[2] : [];
+      if(clan) clanPrize();
+      var nm = clan ? clan.members : 0;
+      if(nm !== clanMembers){ clanMembers = nm; renderFarm(); renderBiz(); renderReb(); }
+      lb.id.clan = clan ? {name:clan.name, code:clan.code, members:clan.members} : null; lbSaveId();
+      var sig = JSON.stringify([clan, clanTop, clanWar.map(function(w){ return [w.pos, w.name, w.week_earned, w.me]; })]), a = document.activeElement;
+      if(force || (sig !== clanSig && !(a && a.tagName === 'INPUT'))){ clanSig = sig; renderClan(); }
+    }).catch(function(){});
+  }
+  var CLAN_ERR = {bad:'Некорректное значение.', taken:'Такое название уже занято.', member:'Ты уже в клане.', nouser:'Сначала поиграй пару минут: тебя ещё нет в таблице.', unknown:'Клан с таким кодом не найден.', full:'В клане нет мест (максимум ' + CLAN_CAP + ').'};
+  function clanDone(res, okText){
+    clanSig = '';
+    return clanFetch(true).then(function(){ clanMsg(res === 'ok' ? okText : (CLAN_ERR[res] || 'Не получилось. Попробуй позже.')); });
+  }
+  function clanCreate(){
+    var n = (($('clanname') || {}).value || '').trim().replace(/\s+/g, ' ');
+    if(!/^[A-Za-zА-Яа-яЁё0-9 _.\-]{3,20}$/.test(n)){ clanMsg('Название: 3–20 символов, буквы, цифры, пробел, _ . -'); return; }
+    try{ document.activeElement.blur(); }catch(e){}
+    clanMsg('Создаём…');
+    lbSubmit(true).then(function(){ return lbCall('create_clan', {p_token:lb.id.token, p_name:n}); })
+      .then(function(res){ return clanDone(res, 'Клан создан! Позови друзей по коду.'); })
+      .catch(function(){ clanMsg('Нет связи. Попробуй позже.'); });
+  }
+  function clanJoin(){
+    var c = ((($('clancode') || {}).value) || '').trim().toLowerCase();
+    if(!/^[0-9a-f]{6}$/.test(c)){ clanMsg('Код клана: 6 символов (цифры и буквы a–f).'); return; }
+    try{ document.activeElement.blur(); }catch(e){}
+    clanMsg('Вступаем…');
+    lbSubmit(true).then(function(){ return lbCall('join_clan', {p_token:lb.id.token, p_code:c}); })
+      .then(function(res){ return clanDone(res, 'Ты в клане!'); })
+      .catch(function(){ clanMsg('Нет связи. Попробуй позже.'); });
+  }
+  function clanCopy(){
+    if(!clan) return;
+    var text = 'Вступай в мой клан «' + clan.name + '» в Биткоин-ферме! Код клана: ' + clan.code + ' https://t.me/' + BOT_NAME;
+    var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/' + BOT_NAME) + '&text=' + encodeURIComponent(text);
+    try{ if(tg && tg.openTelegramLink){ tg.openTelegramLink(url); return; } }catch(e){}
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ clanMsg('Скопировано: ' + text); }, function(){ clanMsg(text); }); return; } }catch(e){}
+    clanMsg(text);
+  }
+  function clanLeave(b){
+    if(!b.dataset.sure){
+      b.dataset.sure = '1'; b.textContent = 'Точно выйти?';
+      setTimeout(function(){ if(b.parentNode){ delete b.dataset.sure; b.textContent = 'Выйти из клана'; } }, 4000);
+      return;
+    }
+    lbCall('leave_clan', {p_token:lb.id.token}).then(function(){ return clanDone('ok', 'Ты вышел из клана.'); }).catch(function(){ clanMsg('Нет связи. Попробуй позже.'); });
+  }
+
+  /* ---------- friends (referrals) ---------- */
+  function refMsg(t){ var el = $('refmsg'); if(el) el.textContent = t || ''; }
+  function refRender(){
+    var el = $('refinfo'); if(!el) return;
+    el.textContent = 'друзей: ' + Math.min(REF_MAX, refFriends) + ' из ' + REF_MAX + (refFriends ? ' · бонус +' + Math.round(Math.min(REF_MAX, refFriends) * REF_BONUS * 100) + '%' : '');
+  }
+  function refLink(){ return 'https://t.me/' + BOT_NAME + '?startapp=r_' + lb.code; }
+  function refFetch(){
+    if(!lbConfigured() || !lb.id) return Promise.resolve();
+    return lbCall('get_referral_info', {p_token:lb.id.token}).then(function(rows){
+      var r = Array.isArray(rows) ? rows[0] : rows;
+      if(!r) return;
+      lb.code = String(r.code || '');
+      var f = Math.max(0, Math.min(REF_MAX, r.friends | 0));
+      if(f !== refFriends){
+        refFriends = f; lb.id.friends = f; lbSaveId();
+        renderFarm(); renderBiz(); renderReb();
+      }
+      refRender();
+    }).catch(function(){});
+  }
+  function refEnsure(){
+    if(lb.code) return Promise.resolve(refLink());
+    return lbSubmit(true).then(refFetch).then(function(){ return lb.code ? refLink() : ''; });
+  }
+  function refCopy(){
+    refEnsure().then(function(link){
+      if(!link){ refMsg('Не удалось получить ссылку. Попробуй позже.'); return; }
+      var shown = function(){ refMsg('Ссылка: ' + link); };
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function(){ refMsg('Ссылка скопирована: ' + link); }, shown);
+        else shown();
+      }catch(e){ shown(); }
+    });
+  }
+  function refShare(){
+    refEnsure().then(function(link){
+      if(!link){ refMsg('Не удалось получить ссылку. Попробуй позже.'); return; }
+      var url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Заходи в Биткоин-ферму: майним вместе!');
+      try{ if(tg && tg.openTelegramLink){ tg.openTelegramLink(url); return; } }catch(e){}
+      refCopy();
+    });
+  }
+  function refRegister(){
+    var sp = '';
+    try{ sp = tg.initDataUnsafe.start_param || ''; }catch(e){}
+    var m = /^r_([0-9a-f]{8})$/.exec(sp);
+    if(!m || lb.id.refUsed) return Promise.resolve();
+    return lbCall('register_referral', {p_token:lb.id.token, p_code:m[1]}).then(function(res){
+      lb.id.refUsed = true; lbSaveId();
+      if(res === 'ok'){
+        state.usd += 1000;
+        toast('Бонус за приглашение', 'Тебя позвал друг: +$1 000 на старт.');
+        updateDynamic(); save();
+      }
+    }).catch(function(){});
+  }
+
+  /* ---------- Telegram cloud save ---------- */
+  var tg = null; try{ tg = window.Telegram && window.Telegram.WebApp; }catch(e){}
+  function cloudInfo(t){ var el = $('cloudinfo'); if(el) el.textContent = t || ''; }
+  function cloudOk(){
+    try{ return !!(tg && tg.CloudStorage && tg.initData && (!tg.isVersionAtLeast || tg.isVersionAtLeast('6.9'))); }catch(e){ return false; }
+  }
+  function csSet(k, v){ return new Promise(function(res, rej){ tg.CloudStorage.setItem(k, v, function(err){ err ? rej(err) : res(); }); }); }
+  function csGet(k){ return new Promise(function(res, rej){ tg.CloudStorage.getItem(k, function(err, v){ err ? rej(err) : res(v); }); }); }
+  function cloudBlob(){
+    var c = JSON.parse(JSON.stringify(state)); c.hist = []; if(c.st) c.st.ihist = [];
+    return 'BF2:' + btoa(unescape(encodeURIComponent(JSON.stringify({at:Date.now(), s:c}))));
+  }
+  function cloudPush(){
+    if(!cloudOk() || blockSave || cloudPending) return Promise.resolve();
+    var blob = cloudBlob(), parts = [], i;
+    for(i = 0; i < blob.length; i += 3000) parts.push(blob.slice(i, i + 3000));
+    if(parts.length > 8) return Promise.resolve();
+    var p = Promise.resolve();
+    parts.forEach(function(chunk, k){ p = p.then(function(){ return csSet('bf_' + k, chunk); }); });
+    return p.then(function(){ return csSet('bf_n', String(parts.length)); })
+      .then(function(){ cloudInfo('Облако Telegram: сохранено в ' + new Date().toTimeString().slice(0, 5) + '.'); })
+      .catch(function(){ cloudInfo('Облако Telegram: не удалось сохранить.'); });
+  }
+  function cloudRead(){
+    return csGet('bf_n').then(function(n){
+      n = parseInt(n, 10);
+      if(!(n > 0 && n <= 8)) return null;
+      var p = Promise.resolve(''), k;
+      for(k = 0; k < n; k++){ (function(k){ p = p.then(function(acc){ return csGet('bf_' + k).then(function(v){ return acc + (v || ''); }); }); })(k); }
+      return p;
+    }).then(function(blob){
+      if(!blob || blob.indexOf('BF2:') !== 0) return null;
+      var o = JSON.parse(decodeURIComponent(escape(atob(blob.slice(4)))));
+      if(!o || !o.s || typeof o.s.usd !== 'number') return null;
+      return {at:+o.at || 0, s:o.s};
+    });
+  }
+  function applyPacked(packed){
+    try{ localStorage.setItem(SAVE_KEY, packed); }catch(e){ return; }
+    blockSave = true;
+    location.reload();
+  }
+  function cloudInit(localAt, hadLocal){
+    if(!cloudOk()){
+      cloudInfo(tg && tg.initData ? 'Облачное сохранение недоступно в этой версии Telegram.' : 'Облачное сохранение работает только внутри Telegram.');
+      return;
+    }
+    cloudInfo('Облако Telegram: проверяем сохранение…');
+    cloudRead().then(function(c){
+      if(!c) return cloudPush();
+      var packed = JSON.stringify({s:c.s, at:c.at});
+      if(!load(packed)) return cloudPush();
+      if(!hadLocal){ applyPacked(packed); return; }
+      if(c.at > localAt + 120000){
+        cloudPending = packed;
+        $('cloudtext').textContent = 'В облаке Telegram есть более новое сохранение от ' + new Date(c.at).toLocaleString('ru-RU') + '. Загрузить его вместо текущего?';
+        $('cloudbar').hidden = false;
+        cloudInfo('Облако Telegram: ждёт твоего решения.');
+        return;
+      }
+      return cloudPush();
+    }).catch(function(){ cloudInfo('Облако Telegram: не удалось прочитать сохранение.'); });
+    setInterval(function(){ cloudPush(); }, 60000);
+    window.addEventListener('pagehide', function(){ cloudPush(); });
+  }
+
+  /* ---------- start ---------- */
+  var saved = load();
+  if(saved){
+    state = saved.s;
+    var gap = Math.max(0, (Date.now() - saved.at) / 1000);
+    var oc = calc();
+    if(gap > 10 && (oc.rate > 0 || bizIncome() > 0)){
+      var T = Math.min(gap, 7200) * 0.5;
+      var earned = oc.rate * T, bz = bizIncome() * T;
+      state.btc += earned; state.mined += earned;
+      state.usd += bz; state.st.bizEarned += bz;
+      if(oc.bill > 0) settle(oc.bill * T);
+      say('Пока тебя не было, ферма намайнила ' + btcF(earned) + ' BTC' + (bz > 0 ? ', бизнес принёс ' + usd(bz) : '') + (oc.bill > 0 ? ', счёт за электричество ' + usd(oc.bill * T) + ' оплачен автоматически' : '') + ' (оффлайн на 50% скорости, не дольше 2 часов).');
+    }
+  }
+  try{ var pk = JSON.parse(localStorage.getItem(LB_ID_STORE) || 'null'); if(pk){ refFriends = Math.min(REF_MAX, pk.friends | 0); if(pk.clan && pk.clan.name){ clan = {name:String(pk.clan.name), code:String(pk.clan.code || ''), members:pk.clan.members | 0, earned:0, rank:0}; clanMembers = clan.members; } } }catch(e){}
+  seedHistory();
+  ensureQuests();
+  $('auto').checked = state.auto;
+  renderStats(); renderAch(); renderShop(); renderBiz(); renderReb(); renderQuests(); renderEnergy(); renderDaily(); renderFarm(); renderElec(); evRender();
+  checkAch();
+  /* ---------- вкладки ---------- */
+  var TAB_SECS = [[0, 2, 3], [4, 6, 15], [5], [1, 7, 11, 16, 17], [8, 9, 10], [12, 13, 'foot'], [14]];
+  var curTab = 0;
+  function showTab(n, keep){
+    n = Math.min(TAB_SECS.length - 1, Math.max(0, n | 0)); curTab = n;
+    var wrap = document.querySelector('.wrap'), secs = wrap.querySelectorAll(':scope > section'), foot = wrap.querySelector(':scope > .foot');
+    var show = {};
+    TAB_SECS[n].forEach(function(i){ show[i] = 1; });
+    secs.forEach(function(el, i){ el.classList.toggle('tabhide', !show[i]); });
+    if(foot) foot.classList.toggle('tabhide', !show['foot']);
+    document.querySelectorAll('#tabbar button').forEach(function(b){ b.setAttribute('aria-selected', String(+b.getAttribute('data-tab') === n)); });
+    if(!keep){ try{ localStorage.setItem('btc-farm-tab', String(n)); }catch(e){} window.scrollTo(0, 0); }
+  }
+  function tabDots(){
+    var want = !!document.querySelector('#dailysec button[data-act="daily"]:not(:disabled), button[data-act="qclaim"]:not(:disabled)');
+    var b = document.querySelector('#tabbar button[data-tab="3"]'), has = b.querySelector('.dot');
+    if(want && !has){ var d = document.createElement('i'); d.className = 'dot'; b.appendChild(d); }
+    else if(!want && has){ has.remove(); }
+  }
+  function initTabs(){
+    $('tabbar').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button[data-tab]') : null;
+      if(b) showTab(+b.getAttribute('data-tab'));
+    });
+    var t = 0; try{ t = +localStorage.getItem('btc-farm-tab') || 0; }catch(e){}
+    showTab(t, true);
+    setInterval(tabDots, 1000); tabDots();
+  }
+
+  lbInit();
+  refRender();
+  cloudInit(saved ? saved.at : 0, !!saved);
+  initTabs();
+  donInit(); tonLoad(); setInterval(tonLoad, 300000); funInit(); themeApply(themeGet()); langApply();
+
+  var last = performance.now();
+  setInterval(function(){
+    var now = performance.now();
+    var dt = Math.min((now - last) / 1000, 3600); last = now;
+    step(dt); updateDynamic(); checkAch();
+  }, 250);
+  setInterval(save, 5000);
+  window.addEventListener('pagehide', save);
+})();
+</script>
+<script>try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}</script>
+</body>
+</html>
